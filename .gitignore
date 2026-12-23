@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Local user state & secrets (never commit!)
+cookies.txt
+config.json
+
+# Temp logs & screenshots
+*.log
+mpv-shot*.jpg
+mpv-shot*.png
