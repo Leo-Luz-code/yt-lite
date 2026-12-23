@@ -38,6 +38,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "feed_limit": 24,
     "search_limit": 20,
     "cache_ttl_seconds": 600,
+    "window_maximized": False,
 }
 
 _cache_lock = threading.Lock()
@@ -74,6 +75,8 @@ def save_config(new_values: dict[str, Any]) -> dict[str, Any]:
             cfg["search_limit"] = max(6, min(40, int(new_values["search_limit"])))
         except (TypeError, ValueError):
             pass
+    if "window_maximized" in new_values:
+        cfg["window_maximized"] = bool(new_values["window_maximized"])
     CONFIG_FILE.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return cfg
 

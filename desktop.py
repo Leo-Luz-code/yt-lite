@@ -139,10 +139,21 @@ class YTLiteWindow(Gtk.Window):
 
         self._apply_theme()
         self._build_ui()
+        if bool(self.cfg.get("window_maximized", False)):
+            self.maximize()
         self.connect("key-press-event", self._on_key_press)
+        self.connect("delete-event", self._on_delete_event)
 
         # Carrega recomendações ao abrir
         self.load_feed("home", refresh=False)
+
+    def _on_delete_event(self, _widget: Gtk.Widget, _event: Gdk.Event) -> bool:
+        gdk_win = self.get_window()
+        is_max = bool(
+            gdk_win is not None and (gdk_win.get_state() & Gdk.WindowState.MAXIMIZED)
+        )
+        self.cfg = backend.save_config({"window_maximized": is_max})
+        return False
 
     def _apply_theme(self) -> None:
         settings = Gtk.Settings.get_default()
