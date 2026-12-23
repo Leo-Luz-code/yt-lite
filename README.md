@@ -55,7 +55,10 @@ Depois abra `http://127.0.0.1:8765`.
 ```bash
 ./run-desktop.sh
 ```
-Também inclui o atalho `yt-lite.desktop` e o ícone personalizado (`yt-lite.svg` / `yt-lite.png`).
+Para adicionar o **YT-Lite** com ícone ao menu de aplicativos do Linux:
+```bash
+chmod +x install-desktop.sh && ./install-desktop.sh
+```
 
 ## Recursos
 

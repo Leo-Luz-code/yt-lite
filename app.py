@@ -267,7 +267,7 @@ def run_ytdlp_list(
     if not ytdlp_bin:
         return {
             "ok": False,
-            "error": "yt-dlp não está instalado. Instale com: sudo apt install -y mpv yt-dlp",
+            "error": "yt-dlp não está instalado (Linux: sudo apt install -y mpv yt-dlp | Windows: winget install yt-dlp.yt-dlp).",
             "items": [],
         }
 
@@ -353,6 +353,9 @@ def cached_fetch(cache_key: str, force_refresh: bool, ttl: int, fetcher) -> dict
     result = fetcher()
     if result.get("ok"):
         with _cache_lock:
+            if len(_cache) >= 30 and cache_key not in _cache:
+                oldest_key = min(_cache, key=lambda k: _cache[k][0])
+                _cache.pop(oldest_key, None)
             _cache[cache_key] = (now, result)
     result["cached"] = False
     return result
@@ -360,7 +363,10 @@ def cached_fetch(cache_key: str, force_refresh: bool, ttl: int, fetcher) -> dict
 
 def launch_mpv(url: str, mode: str, quality: str) -> tuple[bool, str]:
     if not shutil.which("mpv"):
-        return False, "mpv não está instalado. Instale com: sudo apt install -y mpv yt-dlp"
+        return (
+            False,
+            "mpv não está instalado (Linux: sudo apt install -y mpv yt-dlp | Windows: winget install shinchiro.mpv).",
+        )
     if not is_allowed_youtube_url(url):
         return False, "URL inválida (apenas links do YouTube são permitidos)."
     if quality not in ALLOWED_QUALITIES:
@@ -383,6 +389,7 @@ def launch_mpv(url: str, mode: str, quality: str) -> tuple[bool, str]:
         cmd.append(f"--ytdl-format={fmt}")
     cmd.append(url)
 
+    log_file = None
     try:
         log_file = log_path.open("w", encoding="utf-8")
         popen_kwargs: dict[str, Any] = {
@@ -408,6 +415,8 @@ def launch_mpv(url: str, mode: str, quality: str) -> tuple[bool, str]:
         threading.Thread(target=_reap, daemon=True).start()
         return True, "Abrindo no mpv… (pode levar alguns segundos na primeira vez)"
     except Exception as exc:
+        if log_file is not None:
+            log_file.close()
         return False, f"Erro ao abrir o mpv: {exc}"
 
 
@@ -426,7 +435,10 @@ class YTLiteHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def read_json_body(self) -> dict[str, Any]:
-        length = int(self.headers.get("Content-Length", "0") or 0)
+        try:
+            length = int(self.headers.get("Content-Length", "0") or 0)
+        except ValueError:
+            return {}
         if length <= 0 or length > 64 * 1024:
             return {}
         raw = self.rfile.read(length)

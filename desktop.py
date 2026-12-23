@@ -430,7 +430,7 @@ class YTLiteWindow(Gtk.Window):
         def worker() -> None:
             payload = backend.run_ytdlp_list(backend.FEED_URLS[feed_type], limit, True, cfg)
             if payload.get("ok"):
-                self._cache[cache_key] = (time.time(), payload)
+                self._put_cache(cache_key, payload)
             GLib.idle_add(self._on_fetch_done, seq, payload)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -458,10 +458,16 @@ class YTLiteWindow(Gtk.Window):
         def worker() -> None:
             payload = backend.run_ytdlp_list(f"ytsearch{limit}:{query}", limit, False, cfg)
             if payload.get("ok"):
-                self._cache[cache_key] = (time.time(), payload)
+                self._put_cache(cache_key, payload)
             GLib.idle_add(self._on_fetch_done, seq, payload)
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _put_cache(self, key: str, payload: dict[str, Any]) -> None:
+        if len(self._cache) >= 30 and key not in self._cache:
+            oldest = min(self._cache, key=lambda k: self._cache[k][0])
+            self._cache.pop(oldest, None)
+        self._cache[key] = (time.time(), payload)
 
     def _on_fetch_done(self, seq: int, payload: dict[str, Any]) -> bool:
         if seq != self.request_seq:
@@ -541,6 +547,8 @@ class YTLiteWindow(Gtk.Window):
                     loader.close()
                     pb = loader.get_pixbuf()
                     if pb is not None:
+                        if len(self._thumb_cache) >= 120 and cache_key not in self._thumb_cache:
+                            self._thumb_cache.pop(next(iter(self._thumb_cache)), None)
                         self._thumb_cache[cache_key] = pb
                         GLib.idle_add(self._set_thumb, seq, img_widget, pb)
                         break
@@ -560,7 +568,10 @@ class YTLiteWindow(Gtk.Window):
 
         # Thumbnail clicável com badge de duração
         event_box = Gtk.EventBox()
-        event_box.connect("button-press-event", lambda _w, _e: self._play(url, "video"))
+        event_box.connect(
+            "button-press-event",
+            lambda _w, e: self._play(url, "video") if e.button == 1 else None,
+        )
 
         overlay = Gtk.Overlay()
         img = Gtk.Image()

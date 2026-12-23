@@ -2,8 +2,8 @@
 Type=Application
 Name=YT-Lite
 Comment=YouTube ultraleve com yt-dlp e mpv (GTK3)
-Exec=/media/leonardo/SD32GB/Projetos/yt-lite/run-desktop.sh
-Icon=/media/leonardo/SD32GB/Projetos/yt-lite/yt-lite.png
+Exec=/PATH/TO/yt-lite/run-desktop.sh
+Icon=/PATH/TO/yt-lite/yt-lite.png
 Terminal=false
 Categories=AudioVideo;Video;
 StartupWMClass=YT-Lite
