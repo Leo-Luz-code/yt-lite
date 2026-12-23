@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e222b"/>
+      <stop offset="100%" stop-color="#0f1115"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff5252"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+  </defs>
+  <!-- Fundo arredondado -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bg)" stroke="#2e3444" stroke-width="3"/>
+  <!-- Corpo estilizado estilo play/TV -->
+  <rect x="20" y="34" width="88" height="60" rx="18" fill="url(#red)"/>
+  <!-- Triângulo play -->
+  <path d="M55 49 L81 64 L55 79 Z" fill="#ffffff"/>
+  <!-- Detalhe "lite" (faixa sutil de brilho/velocidade) -->
+  <circle cx="98" cy="28" r="9" fill="#22c55e" stroke="#0f1115" stroke-width="3"/>
+</svg>
