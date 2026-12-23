@@ -386,9 +386,21 @@ def launch_mpv(url: str, mode: str, quality: str) -> tuple[bool, str]:
         cmd.append(f"--script-opts=ytdl_hook-ytdl_path={ytdlp_bin}")
 
     if mode == "audio":
-        cmd.extend(["--no-video", "--ytdl-format=bestaudio/best", "--title=YT-Lite (Áudio)"])
+        # Prefere HLS (m3u8) para evitar HTTP 403 do YouTube em videoclipes/músicas
+        cmd.extend(
+            [
+                "--no-video",
+                "--ytdl-format=bestaudio[protocol^=m3u8]/234/233/bestaudio/best",
+                "--title=YT-Lite (Áudio)",
+            ]
+        )
     else:
-        fmt = f"bestvideo[height<={quality}]+bestaudio/best[height<={quality}]/best"
+        fmt = (
+            f"bestvideo[height<={quality}][protocol^=m3u8]+bestaudio[protocol^=m3u8]"
+            f"/best[height<={quality}][protocol^=m3u8]"
+            f"/bestvideo[height<={quality}]+bestaudio"
+            f"/best[height<={quality}]/best"
+        )
         cmd.append(f"--ytdl-format={fmt}")
     cmd.append(url)
 

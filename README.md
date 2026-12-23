@@ -75,3 +75,5 @@ chmod +x install-desktop.sh && ./install-desktop.sh
 - **Cookies apenas nos feeds, não na reprodução:** no YouTube atual, ler a Home/Inscrições exige cookies, enquanto passar cookies diretamente para o `mpv`/`yt-dlp` reproduzir vídeos pode falhar sem PO token. Separar os dois fluxos deixou tudo estável.
 - **Zero frameworks / zero `pip install`:** apenas biblioteca padrão do Python (`http.server`, `subprocess`, `configparser`, `tempfile`, `threading`) e HTML/CSS/JS puro (ou PyGObject/GTK3 na versão desktop).
 - **Abertura imediata da janela do `mpv`:** `--force-window=immediate` evita a sensação de travamento enquanto o `yt-dlp` resolve o stream.
+- **Prioridade para streams HLS (`m3u8`):** evita erros `HTTP 403 Forbidden` que ocorrem em streams DASH de videoclipes oficiais (gravadoras/VEVO) no `yt-dlp`, mantendo fallback automático para outros formatos.
+- **Persistência de estado da janela:** a versão GTK3 salva e restaura automaticamente se estava maximizada ao fechar.
