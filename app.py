@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -85,7 +86,13 @@ def resolve_ytdlp_bin() -> str | None:
 
 
 def detect_active_firefox_profile() -> str | None:
-    profiles_ini = Path.home() / ".mozilla" / "firefox" / "profiles.ini"
+    if os.name == "nt":
+        appdata = os.environ.get("APPDATA")
+        if not appdata:
+            return None
+        profiles_ini = Path(appdata) / "Mozilla" / "Firefox" / "profiles.ini"
+    else:
+        profiles_ini = Path.home() / ".mozilla" / "firefox" / "profiles.ini"
     if not profiles_ini.exists():
         return None
     parser = configparser.ConfigParser()
@@ -359,7 +366,7 @@ def launch_mpv(url: str, mode: str, quality: str) -> tuple[bool, str]:
     if quality not in ALLOWED_QUALITIES:
         quality = "720"
 
-    log_path = Path("/tmp/ytlite-mpv.log")
+    log_path = Path(tempfile.gettempdir()) / "ytlite-mpv.log"
     cmd = [
         "mpv",
         "--hwdec=auto-safe",
@@ -378,13 +385,18 @@ def launch_mpv(url: str, mode: str, quality: str) -> tuple[bool, str]:
 
     try:
         log_file = log_path.open("w", encoding="utf-8")
-        proc = subprocess.Popen(
-            cmd,
-            stdout=log_file,
-            stderr=subprocess.STDOUT,
-            stdin=subprocess.DEVNULL,
-            start_new_session=True,
-        )
+        popen_kwargs: dict[str, Any] = {
+            "stdout": log_file,
+            "stderr": subprocess.STDOUT,
+            "stdin": subprocess.DEVNULL,
+        }
+        if os.name == "nt":
+            popen_kwargs["creationflags"] = (
+                subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+            )
+        else:
+            popen_kwargs["start_new_session"] = True
+        proc = subprocess.Popen(cmd, **popen_kwargs)
 
         # Limpa processo ao terminar para não deixar <defunct>
         def _reap() -> None:
