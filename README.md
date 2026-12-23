@@ -66,6 +66,14 @@ chmod +x install-desktop.sh && ./install-desktop.sh
 - **Busca rápida** (`ytsearch`) com atalho `/` (ou `Ctrl+L` no GTK3).
 - **Botão "Assistir"** (`mpv` com decodificação por hardware segura `--hwdec=auto-safe` e limite de resolução: `720p`, `480p` ou `360p`).
 - **Botão "Só áudio"** (`mpv --no-video`, ideal para músicas e podcasts).
+- **Suporte a playlists e Mixes do YouTube** (converte automaticamente `/playlist?list=RD<id>` para `/watch?v=<id>&list=RD<id>` e limita Mixes infinitos a 25 faixas para carregamento rápido).
+- **Controles extras no player (`ytlite-mpv.lua`)**:
+  - **`R` ou `Enter` (no fim)** — repetir o vídeo atual do início.
+  - **`L`** — ativar/desativar loop do vídeo atual.
+  - **`Shift+L`** — ativar/desativar loop da playlist.
+  - **`<` / `>`** — faixa anterior / próxima na playlist.
+  - **`Shift+P`** — exibir posição e título da faixa atual no OSD.
+  - **`--keep-open=yes`** — o player não fecha sozinho ao acabar o vídeo; exibe opção de repetir ou ativar loop na tela.
 - **Cache em memória (10 min)** para navegação instantânea sem reexecutar o `yt-dlp` a cada troca de aba.
 - **Thumbnails JPEG leves (`mqdefault.jpg`)** em vez de WebP para compatibilidade e economia de RAM no GTK3.
 - **Log de diagnóstico** do `mpv` salvo na pasta temporária do sistema (`ytlite-mpv.log`).

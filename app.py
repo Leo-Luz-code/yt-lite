@@ -6,6 +6,7 @@ from __future__ import annotations
 import configparser
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -20,6 +21,8 @@ BASE_DIR = Path(__file__).resolve().parent
 INDEX_FILE = BASE_DIR / "index.html"
 CONFIG_FILE = BASE_DIR / "config.json"
 COOKIES_FILE = BASE_DIR / "cookies.txt"
+MPV_SCRIPT_FILE = BASE_DIR / "ytlite-mpv.lua"
+MIX_LIST_RE = re.compile(r"^RD([A-Za-z0-9_-]{11})$")
 
 ALLOWED_BROWSERS = {"firefox", "chromium", "chrome", "brave", "edge", "opera", "vivaldi"}
 ALLOWED_QUALITIES = {"360", "480", "720", "1080"}
@@ -130,6 +133,32 @@ def get_tool_version(cmd: str) -> str | None:
         return "instalado"
 
 
+def normalize_youtube_url(url: str) -> tuple[str, str, bool]:
+    """Corrige URLs de Mix do YouTube (playlist?list=RD<id>) e identifica playlists."""
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return url, "", False
+    qs = parse_qs(parsed.query)
+    list_id = (qs.get("list") or [""])[0].strip()
+    video_id = (qs.get("v") or [""])[0].strip()
+
+    # Mixes do YouTube retornam "This playlist type is unviewable" se abertos
+    # como /playlist?list=RD<id>; usar /watch?v=<id>&list=RD<id> resolve a playlist.
+    if list_id:
+        mix_match = MIX_LIST_RE.match(list_id)
+        if mix_match and not video_id:
+            seed_vid = mix_match.group(1)
+            return (
+                f"https://www.youtube.com/watch?v={seed_vid}&list={list_id}",
+                seed_vid,
+                True,
+            )
+        return url, video_id, True
+
+    return url, video_id, False
+
+
 def is_allowed_youtube_url(url: str) -> bool:
     try:
         parsed = urlparse(url)
@@ -234,6 +263,13 @@ def normalize_entries(raw: dict[str, Any], limit: int) -> list[dict[str, Any]]:
         # Ignora itens sem vídeo real (ex.: seções ou shelves vazias)
         if not entry.get("title") or not is_allowed_youtube_url(url):
             continue
+
+        url, seed_vid, is_playlist = normalize_youtube_url(url)
+        if not vid and seed_vid:
+            vid = seed_vid
+
+        # Para Mixes (id=RD<vid>), usa o id do vídeo semente para thumbnail JPEG válida
+        thumb_vid = seed_vid if (is_playlist and seed_vid) else vid
         if vid and vid in seen:
             continue
         if vid:
@@ -242,15 +278,18 @@ def normalize_entries(raw: dict[str, Any], limit: int) -> list[dict[str, Any]]:
         live_status = entry.get("live_status") or ""
         is_live = live_status == "is_live" or entry.get("is_live") is True
 
+        badge = "AO VIVO" if is_live else ("PLAYLIST" if is_playlist else format_duration(entry.get("duration")))
+
         items.append(
             {
-                "id": vid,
+                "id": thumb_vid,
                 "title": str(entry.get("title", "")).strip(),
                 "channel": str(entry.get("channel") or entry.get("uploader") or "").strip(),
-                "duration": "AO VIVO" if is_live else format_duration(entry.get("duration")),
-                "thumbnail": pick_thumbnail(entry, vid),
+                "duration": badge,
+                "thumbnail": pick_thumbnail(entry, thumb_vid),
                 "url": url,
                 "is_live": is_live,
+                "is_playlist": is_playlist,
                 "view_count": entry.get("view_count"),
             }
         )
@@ -375,15 +414,23 @@ def launch_mpv(url: str, mode: str, quality: str) -> tuple[bool, str]:
     if quality not in ALLOWED_QUALITIES:
         quality = "720"
 
+    url, _, is_playlist = normalize_youtube_url(url)
+
     log_path = Path(tempfile.gettempdir()) / "ytlite-mpv.log"
     cmd = [
         "mpv",
         "--hwdec=auto-safe",
         "--force-window=immediate",
+        "--keep-open=yes",
     ]
+    if MPV_SCRIPT_FILE.exists():
+        cmd.append(f"--script={MPV_SCRIPT_FILE}")
     ytdlp_bin = resolve_ytdlp_bin()
     if ytdlp_bin:
         cmd.append(f"--script-opts=ytdl_hook-ytdl_path={ytdlp_bin}")
+    if is_playlist:
+        # Garante reprodução de playlists e evita Mixes infinitos travando a carga
+        cmd.append("--ytdl-raw-options=yes-playlist=,playlist-end=25")
 
     if mode == "audio":
         # Prefere HLS (m3u8) para evitar HTTP 403 do YouTube em videoclipes/músicas
