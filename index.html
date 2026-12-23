@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YT-Lite</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --surface-2: #222631;
+      --border: #2c313f;
+      --text: #eef1f7;
+      --muted: #9aa3b2;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 17, 21, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 24px;
+      height: 17px;
+      border-radius: 5px;
+      background: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #fff;
+    }
+
+    .search-form {
+      display: flex;
+      flex: 1 1 260px;
+      max-width: 520px;
+      gap: 6px;
+    }
+
+    input[type="search"], select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input[type="search"] {
+      flex: 1;
+      min-width: 0;
+    }
+
+    input[type="search"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    button:hover {
+      background: #2b303e;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .status-row {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .badge.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .badge.missing { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+
+    nav.tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #12151b;
+    }
+
+    .tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-weight: 500;
+      padding: 6px 12px;
+    }
+
+    .tab.active {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .nav-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .alert {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--warn);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .alert.error {
+      border-left-color: var(--accent);
+    }
+
+    .alert code {
+      background: #0b0d11;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.84rem;
+      color: #fde68a;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #0a0c10;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .duration {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      background: rgba(0, 0, 0, 0.82);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .duration.live {
+      background: var(--accent);
+    }
+
+    .card-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .title:hover { color: #fff; text-decoration: underline; }
+
+    .channel {
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .actions {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .actions button {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+    }
+
+    .config-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 40px 16px;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+
+    #toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: #1f2937;
+      color: #fff;
+      border: 1px solid #374151;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 50;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot">▶</span>
+      <span>YT-Lite</span>
+    </div>
+
+    <form class="search-form" id="searchForm">
+      <input type="search" id="searchInput" placeholder="Buscar no YouTube… (atalho /)" autocomplete="off" />
+      <button type="submit" class="primary">Buscar</button>
+    </form>
+
+    <div class="status-row">
+      <select id="qualitySelect" title="Qualidade máxima no mpv">
+        <option value="720">720p</option>
+        <option value="480">480p</option>
+        <option value="360">360p</option>
+      </select>
+      <span class="badge" id="mpvBadge">mpv: …</span>
+      <span class="badge" id="ytdlpBadge">yt-dlp: …</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="home">Recomendações</button>
+    <button class="tab" data-tab="subs">Inscrições</button>
+    <button class="tab" data-tab="watchlater">Assistir depois</button>
+    <button class="tab" data-tab="search">Busca</button>
+    <button class="tab" data-tab="config">Config</button>
+
+    <div class="nav-right">
+      <span id="metaInfo"></span>
+      <button id="refreshBtn" title="Recarregar sem cache">Atualizar</button>
+    </div>
+  </nav>
+
+  <main>
+    <div id="installBanner" class="alert hidden"></div>
+    <div id="errorBanner" class="alert error hidden"></div>
+    <div id="loadingState" class="empty hidden">Carregando lista via yt-dlp…</div>
+    <div id="videoGrid" class="grid"></div>
+    <div id="emptyState" class="empty hidden"></div>
+
+    <section id="configPanel" class="config-panel hidden">
+      <h2 style="margin:0;font-size:1.1rem;">Configurações</h2>
+
+      <div class="field">
+        <label for="cfgCookieMode">Fonte de login (para puxar recomendações e inscrições da sua conta)</label>
+        <select id="cfgCookieMode">
+          <option value="auto">Automático (usa cookies.txt se existir; senão navegador)</option>
+          <option value="file">Somente arquivo cookies.txt</option>
+          <option value="browser">Ler direto do navegador</option>
+          <option value="none">Sem login (apenas busca funciona bem)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="cfgBrowser">Navegador (quando usar cookies do navegador)</label>
+        <select id="cfgBrowser">
+          <option value="firefox">Firefox</option>
+          <option value="chromium">Chromium</option>
+          <option value="chrome">Google Chrome</option>
+          <option value="brave">Brave</option>
+          <option value="vivaldi">Vivaldi</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="cfgQuality">Qualidade padrão no mpv</label>
+        <select id="cfgQuality">
+          <option value="720">720p (equilibrado)</option>
+          <option value="480">480p (mais leve)</option>
+          <option value="360">360p (ultra leve)</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="saveConfigBtn" class="primary">Salvar configurações</button>
+        <button id="clearCacheBtn">Limpar cache</button>
+      </div>
+
+      <div class="alert" style="margin:0;font-size:0.84rem;">
+        <strong>Dica de cookies:</strong><br />
+        • Se estiver logado no YouTube no <strong>Firefox</strong>, o modo automático costuma funcionar direto.<br />
+        • Se der erro de permissão ou preferir não depender do navegador aberto, exporte os cookies do YouTube no formato Netscape e salve em:<br />
+        <code id="cookiesPathText">cookies.txt</code>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const state = {
+      tab: "home",
+      lastQuery: "",
+      status: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(message) {
+      const el = $("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function setActiveTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      $("configPanel").classList.toggle("hidden", tab !== "config");
+      $("refreshBtn").classList.toggle("hidden", tab === "config");
+      if (tab === "config") {
+        $("videoGrid").innerHTML = "";
+        $("emptyState").classList.add("hidden");
+        $("errorBanner").classList.add("hidden");
+        $("loadingState").classList.add("hidden");
+        $("metaInfo").textContent = "";
+      }
+    }
+
+    async function loadStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      state.status = data;
+
+      const mpvOk = Boolean(data.mpv);
+      const ytdlpOk = Boolean(data.yt_dlp);
+
+      $("mpvBadge").textContent = mpvOk ? "mpv: ok" : "mpv: faltando";
+      $("mpvBadge").className = `badge ${mpvOk ? "ok" : "missing"}`;
+
+      $("ytdlpBadge").textContent = ytdlpOk ? "yt-dlp: ok" : "yt-dlp: faltando";
+      $("ytdlpBadge").className = `badge ${ytdlpOk ? "ok" : "missing"}`;
+
+      if (!mpvOk || !ytdlpOk) {
+        const banner = $("installBanner");
+        banner.innerHTML =
+          `Faltam dependências para rodar vídeos e carregar feeds. No terminal, execute: ` +
+          `<code>sudo apt update &amp;&amp; sudo apt install -y mpv yt-dlp</code>`;
+        banner.classList.remove("hidden");
+      } else {
+        $("installBanner").classList.add("hidden");
+      }
+
+      const cfg = data.config || {};
+      $("qualitySelect").value = cfg.quality || "720";
+      $("cfgQuality").value = cfg.quality || "720";
+      $("cfgCookieMode").value = cfg.cookie_mode || "auto";
+      $("cfgBrowser").value = cfg.cookie_browser || "firefox";
+      $("cookiesPathText").textContent = data.cookies_file_path || "cookies.txt";
+    }
+
+    async function playVideo(url, mode) {
+      const quality = $("qualitySelect").value || "720";
+      showToast(mode === "audio" ? "Abrindo áudio no mpv…" : `Abrindo vídeo (${quality}p) no mpv…`);
+      try {
+        const res = await fetch("/api/play", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, mode, quality }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.message || "Erro ao abrir no mpv.");
+        }
+      } catch {
+        showToast("Falha de comunicação com o servidor local.");
+      }
+    }
+
+    function renderVideos(items) {
+      const grid = $("videoGrid");
+      const empty = $("emptyState");
+      grid.innerHTML = "";
+
+      if (!items || items.length === 0) {
+        empty.textContent = "Nenhum vídeo encontrado nessa aba.";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      const frag = document.createDocumentFragment();
+      for (const item of items) {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const thumbWrap = document.createElement("div");
+        thumbWrap.className = "thumb-wrap";
+        thumbWrap.addEventListener("click", () => playVideo(item.url, "video"));
+
+        if (item.thumbnail) {
+          const img = document.createElement("img");
+          img.src = item.thumbnail;
+          img.alt = item.title;
+          img.loading = "lazy";
+          img.decoding = "async";
+          thumbWrap.appendChild(img);
+        }
+
+        if (item.duration) {
+          const dur = document.createElement("span");
+          dur.className = `duration ${item.is_live ? "live" : ""}`;
+          dur.textContent = item.duration;
+          thumbWrap.appendChild(dur);
+        }
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const title = document.createElement("div");
+        title.className = "title";
+        title.textContent = item.title;
+        title.title = item.title;
+        title.addEventListener("click", () => playVideo(item.url, "video"));
+
+        const channel = document.createElement("div");
+        channel.className = "channel";
+        channel.textContent = item.channel || "YouTube";
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const watchBtn = document.createElement("button");
+        watchBtn.className = "primary";
+        watchBtn.textContent = "Assistir";
+        watchBtn.addEventListener("click", () => playVideo(item.url, "video"));
+
+        const audioBtn = document.createElement("button");
+        audioBtn.textContent = "Só áudio";
+        audioBtn.addEventListener("click", () => playVideo(item.url, "audio"));
+
+        actions.append(watchBtn, audioBtn);
+        body.append(title, channel, actions);
+        card.append(thumbWrap, body);
+        frag.appendChild(card);
+      }
+
+      grid.appendChild(frag);
+    }
+
+    async function loadFeed(type, refresh = false) {
+      setActiveTab(type);
+      $("errorBanner").classList.add("hidden");
+      $("emptyState").classList.add("hidden");
+      $("videoGrid").innerHTML = "";
+      $("loadingState").classList.remove("hidden");
+      $("metaInfo").textContent = "";
+
+      try {
+        const res = await fetch(`/api/feed?type=${encodeURIComponent(type)}&refresh=${refresh ? "1" : "0"}`);
+        const data = await res.json();
+        $("loadingState").classList.add("hidden");
+
+        if (!data.ok) {
+          $("errorBanner").textContent = data.error || "Não foi possível carregar o feed.";
+          $("errorBanner").classList.remove("hidden");
+          return;
+        }
+        const cacheLabel = data.cached ? "cache" : "ao vivo";
+        $("metaInfo").textContent = `${data.items.length} vídeos • ${data.cookie_source || ""} (${cacheLabel})`;
+        renderVideos(data.items);
+      } catch {
+        $("loadingState").classList.add("hidden");
+        $("errorBanner").textContent = "Erro ao conectar no servidor local.";
+        $("errorBanner").classList.remove("hidden");
+      }
+    }
+
+    async function runSearch(query, refresh = false) {
+      query = (query || "").trim();
+      setActiveTab("search");
+      $("errorBanner").classList.add("hidden");
+      $("videoGrid").innerHTML = "";
+      if (!query) {
+        $("loadingState").classList.add("hidden");
+        $("emptyState").textContent = "Digite um termo na barra acima para buscar vídeos.";
+        $("emptyState").classList.remove("hidden");
+        $("metaInfo").textContent = "";
+        return;
+      }
+
+      state.lastQuery = query;
+      $("emptyState").classList.add("hidden");
+      $("loadingState").classList.remove("hidden");
+      $("metaInfo").textContent = "";
+
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&refresh=${refresh ? "1" : "0"}`);
+        const data = await res.json();
+        $("loadingState").classList.add("hidden");
+
+        if (!data.ok) {
+          $("errorBanner").textContent = data.error || "Falha na busca.";
+          $("errorBanner").classList.remove("hidden");
+          return;
+        }
+        const cacheLabel = data.cached ? "cache" : "ao vivo";
+        $("metaInfo").textContent = `${data.items.length} resultados (${cacheLabel})`;
+        renderVideos(data.items);
+      } catch {
+        $("loadingState").classList.add("hidden");
+        $("errorBanner").textContent = "Erro ao conectar no servidor local.";
+        $("errorBanner").classList.remove("hidden");
+      }
+    }
+
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        if (tab === "config") {
+          setActiveTab("config");
+        } else if (tab === "search") {
+          runSearch(state.lastQuery || $("searchInput").value);
+        } else {
+          loadFeed(tab, false);
+        }
+      });
+    });
+
+    $("searchForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      runSearch($("searchInput").value, false);
+    });
+
+    $("refreshBtn").addEventListener("click", () => {
+      if (state.tab === "search") {
+        runSearch(state.lastQuery || $("searchInput").value, true);
+      } else if (state.tab !== "config") {
+        loadFeed(state.tab, true);
+      }
+    });
+
+    $("qualitySelect").addEventListener("change", async () => {
+      const q = $("qualitySelect").value;
+      $("cfgQuality").value = q;
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quality: q }),
+      });
+      showToast(`Qualidade padrão ajustada para ${q}p.`);
+    });
+
+    $("saveConfigBtn").addEventListener("click", async () => {
+      const payload = {
+        cookie_mode: $("cfgCookieMode").value,
+        cookie_browser: $("cfgBrowser").value,
+        quality: $("cfgQuality").value,
+      };
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        $("qualitySelect").value = payload.quality;
+        showToast("Configurações salvas e cache limpo.");
+        loadStatus();
+      }
+    });
+
+    $("clearCacheBtn").addEventListener("click", async () => {
+      await fetch("/api/cache/clear", { method: "POST" });
+      showToast("Cache limpo.");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement !== $("searchInput")) {
+        e.preventDefault();
+        $("searchInput").focus();
+      }
+    });
+
+    (async () => {
+      await loadStatus();
+      await loadFeed("home", false);
+    })();
+  </script>
+</body>
+</html>
