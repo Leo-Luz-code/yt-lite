@@ -422,6 +422,7 @@ def launch_mpv(url: str, mode: str, quality: str) -> tuple[bool, str]:
         "--hwdec=auto-safe",
         "--force-window=immediate",
         "--window-maximized=yes",
+        "--keepaspect-window=no",
         "--keep-open=yes",
     ]
     if MPV_SCRIPT_FILE.exists():
