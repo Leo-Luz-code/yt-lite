@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")"
-exec python3 desktop.py
+export PYTHONDONTWRITEBYTECODE=1
+exec python3 -B -OO desktop.py

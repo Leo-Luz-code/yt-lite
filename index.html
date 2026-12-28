@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="ytlite-token" content="__YTLITE_CSRF_TOKEN__" />
   <title>YT-Lite</title>
   <style>
     :root {
@@ -67,11 +69,11 @@
     .search-form {
       display: flex;
       flex: 1 1 260px;
-      max-width: 520px;
+      max-width: 540px;
       gap: 6px;
     }
 
-    input[type="search"], select {
+    input[type="search"], input[type="text"], select {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
@@ -86,7 +88,7 @@
       min-width: 0;
     }
 
-    input[type="search"]:focus, select:focus {
+    input[type="search"]:focus, input[type="text"]:focus, select:focus {
       border-color: var(--accent);
     }
 
@@ -96,7 +98,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 7px 12px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       cursor: pointer;
       transition: background 0.12s ease, border-color 0.12s ease;
     }
@@ -114,6 +116,17 @@
 
     button.primary:hover {
       background: var(--accent-hover);
+    }
+
+    button.danger-ghost {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    button.danger-ghost:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.6);
     }
 
     .status-row {
@@ -199,7 +212,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 14px;
     }
 
@@ -210,12 +223,21 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      content-visibility: auto;
+      contain-intrinsic-size: 0 285px;
+      contain: layout style paint;
+      transition: border-color 0.12s ease;
+    }
+
+    .card:hover {
+      border-color: #465069;
     }
 
     .thumb-wrap {
       position: relative;
       aspect-ratio: 16 / 9;
-      background: #0a0c10;
+      background: linear-gradient(110deg, #12151c 30%, #1c212c 50%, #12151c 70%);
+      background-size: 200% 100%;
       cursor: pointer;
       overflow: hidden;
     }
@@ -275,13 +297,63 @@
       margin-top: auto;
       padding-top: 6px;
       display: flex;
-      gap: 6px;
+      gap: 5px;
     }
 
     .actions button {
       flex: 1;
-      padding: 6px 8px;
-      font-size: 0.8rem;
+      padding: 6px 6px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .actions button.queue-btn {
+      flex: 0 0 auto;
+      padding: 6px 9px;
+      color: #cbd5e1;
+    }
+
+    .actions-sub {
+      display: flex;
+      gap: 5px;
+      padding-top: 2px;
+    }
+
+    .actions-sub button {
+      flex: 1;
+      padding: 4px 6px;
+      font-size: 0.74rem;
+      background: #14171f;
+      color: var(--muted);
+      border-color: #262b38;
+      white-space: nowrap;
+    }
+
+    .actions-sub button:hover {
+      color: var(--text);
+      background: #232836;
+    }
+
+    .actions-sub button.fav-btn {
+      flex: 0 0 auto;
+      padding: 4px 8px;
+    }
+
+    .actions-sub button.fav-btn.saved {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.1);
+    }
+
+    .actions-sub button.copy-btn {
+      flex: 0 0 auto;
+      padding: 4px 8px;
+    }
+
+    .badge.dl-active {
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.45);
+      background: rgba(59, 130, 246, 0.12);
     }
 
     .config-panel {
@@ -289,7 +361,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px;
-      max-width: 680px;
+      max-width: 700px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -306,11 +378,97 @@
       color: var(--muted);
     }
 
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
     .empty {
       color: var(--muted);
-      padding: 40px 16px;
+      padding: 36px 16px;
       text-align: center;
       font-size: 0.95rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .empty-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .player-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      padding: 8px 16px;
+      background: #141820;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-label {
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin-right: 2px;
+      user-select: none;
+    }
+
+    .player-bar button {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .speed-pill.active, .toggle-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .ctrl-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+    }
+
+    .vol-slider {
+      width: 115px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .val-readout {
+      min-width: 44px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.78rem;
     }
 
     #toast {
@@ -346,18 +504,21 @@
     </div>
 
     <form class="search-form" id="searchForm">
-      <input type="search" id="searchInput" placeholder="Buscar no YouTube… (atalho /)" autocomplete="off" />
+      <input type="search" id="searchInput" placeholder="Buscar ou colar link do YouTube… (atalho /)" autocomplete="off" spellcheck="false" />
       <button type="submit" class="primary">Buscar</button>
     </form>
 
     <div class="status-row">
       <select id="qualitySelect" title="Qualidade máxima no mpv">
+        <option value="1080">1080p</option>
         <option value="720">720p</option>
         <option value="480">480p</option>
         <option value="360">360p</option>
       </select>
       <span class="badge" id="mpvBadge">mpv: …</span>
       <span class="badge" id="ytdlpBadge">yt-dlp: …</span>
+      <span class="badge dl-active hidden" id="dlBadge">⬇ …</span>
+      <button id="panicBtn" class="danger-ghost" title="Limpar caches em RAM e encerrar o mpv (Shift+Delete)">Limpar rastro</button>
     </div>
   </header>
 
@@ -365,6 +526,7 @@
     <button class="tab active" data-tab="home">Recomendações</button>
     <button class="tab" data-tab="subs">Inscrições</button>
     <button class="tab" data-tab="watchlater">Assistir depois</button>
+    <button class="tab" data-tab="saved" id="savedTabBtn">⭐ Salvos</button>
     <button class="tab" data-tab="search">Busca</button>
     <button class="tab" data-tab="config">Config</button>
 
@@ -374,15 +536,55 @@
     </div>
   </nav>
 
+  <section class="player-bar" aria-label="Controles do player mpv">
+    <div class="ctrl-group">
+      <button type="button" data-mpv-cmd="prev" title="Faixa anterior na fila">⏮</button>
+      <button type="button" data-mpv-cmd="seek_back" title="Voltar 10 segundos">-10s</button>
+      <button type="button" data-mpv-cmd="pause" title="Pausar / Continuar no mpv">⏯</button>
+      <button type="button" data-mpv-cmd="seek_fwd" title="Avançar 10 segundos">+10s</button>
+      <button type="button" data-mpv-cmd="next" title="Próxima faixa na fila">⏭</button>
+    </div>
+
+    <div class="ctrl-group" id="volGroup" title="Ajustar volume (arraste ou use a roda do mouse: 0% a 150%)">
+      <button type="button" id="muteBtn" data-mpv-cmd="mute" title="Mutar / Desmutar (M no mpv)">🔊</button>
+      <input type="range" id="volSlider" class="vol-slider" min="0" max="150" step="5" value="100" />
+      <span id="volLabel" class="val-readout">100%</span>
+    </div>
+
+    <div class="ctrl-group" title="Velocidade de reprodução (até 3x com correção de tom)">
+      <span class="ctrl-label">Vel:</span>
+      <button type="button" id="speedDownBtn" title="Reduzir 0.25x ([ no mpv)">-</button>
+      <span id="speedLabel" class="val-readout">1.00x</span>
+      <button type="button" id="speedUpBtn" title="Aumentar 0.25x (] no mpv)">+</button>
+      <button type="button" class="speed-pill active" data-speed="1">1x</button>
+      <button type="button" class="speed-pill" data-speed="1.25">1.25x</button>
+      <button type="button" class="speed-pill" data-speed="1.5">1.5x</button>
+      <button type="button" class="speed-pill" data-speed="2">2x</button>
+      <button type="button" class="speed-pill" data-speed="2.5">2.5x</button>
+      <button type="button" class="speed-pill" data-speed="3">3x</button>
+    </div>
+
+    <span class="ctrl-sep" aria-hidden="true"></span>
+
+    <div class="ctrl-group" aria-label="Extras do player">
+      <button type="button" id="pipBtn" class="toggle-pill" title="Alternar Mini-Player sempre no topo (T no mpv)">📌 PiP</button>
+      <button type="button" id="ccBtn" class="toggle-pill" title="Alternar legendas do YouTube: OFF → PT → EN">💬 CC: OFF</button>
+      <button type="button" id="normBtn" class="toggle-pill" title="Normalizador de voz dynaudnorm para áudio baixo/podcasts (N no mpv)">🎙️ Voz</button>
+      <button type="button" id="abBtn" class="toggle-pill" title="Marcar ponto A, ponto B e repetir trecho (B no mpv)">🔁 A-B</button>
+      <button type="button" id="shotBtn" title="Salvar captura de frame limpa em Imagens/YT-Lite">📷 Print</button>
+      <button type="button" id="sleepBtn" class="toggle-pill" title="Sleep Timer: alterna OFF → 15m → 30m → 60m → OFF">🌙 Timer</button>
+    </div>
+  </section>
+
   <main>
     <div id="installBanner" class="alert hidden"></div>
     <div id="errorBanner" class="alert error hidden"></div>
-    <div id="loadingState" class="empty hidden">Carregando lista via yt-dlp…</div>
+    <div id="loadingState" class="empty hidden">Carregando lista…</div>
     <div id="videoGrid" class="grid"></div>
     <div id="emptyState" class="empty hidden"></div>
 
     <section id="configPanel" class="config-panel hidden">
-      <h2 style="margin:0;font-size:1.1rem;">Configurações</h2>
+      <h2 style="margin:0;font-size:1.1rem;">Configurações &amp; Privacidade</h2>
 
       <div class="field">
         <label for="cfgCookieMode">Fonte de login (para puxar recomendações e inscrições da sua conta)</label>
@@ -390,7 +592,7 @@
           <option value="auto">Automático (usa cookies.txt se existir; senão navegador)</option>
           <option value="file">Somente arquivo cookies.txt</option>
           <option value="browser">Ler direto do navegador</option>
-          <option value="none">Sem login (apenas busca funciona bem)</option>
+          <option value="none">Sem login / Modo Anônimo (zero cookies, abre direto na Busca)</option>
         </select>
       </div>
 
@@ -398,9 +600,11 @@
         <label for="cfgBrowser">Navegador (quando usar cookies do navegador)</label>
         <select id="cfgBrowser">
           <option value="firefox">Firefox</option>
-          <option value="chromium">Chromium</option>
           <option value="chrome">Google Chrome</option>
+          <option value="edge">Microsoft Edge</option>
           <option value="brave">Brave</option>
+          <option value="chromium">Chromium</option>
+          <option value="opera">Opera</option>
           <option value="vivaldi">Vivaldi</option>
         </select>
       </div>
@@ -408,22 +612,34 @@
       <div class="field">
         <label for="cfgQuality">Qualidade padrão no mpv</label>
         <select id="cfgQuality">
+          <option value="1080">1080p (alta definição)</option>
           <option value="720">720p (equilibrado)</option>
           <option value="480">480p (mais leve)</option>
           <option value="360">360p (ultra leve)</option>
         </select>
       </div>
 
+      <div class="field">
+        <label for="cfgProxy">Proxy (opcional — ex.: socks5h://127.0.0.1:9050 ou http://127.0.0.1:8080)</label>
+        <input type="text" id="cfgProxy" placeholder="Deixe vazio para conexão direta" autocomplete="off" spellcheck="false" />
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="cfgEphemeral" />
+        <span>Modo Efêmero (100% RAM — não salvar <code>config.json</code> em disco)</span>
+      </label>
+
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button id="saveConfigBtn" class="primary">Salvar configurações</button>
         <button id="clearCacheBtn">Limpar cache</button>
+        <button id="stopMpvBtn">Parar player</button>
       </div>
 
       <div class="alert" style="margin:0;font-size:0.84rem;">
-        <strong>Dica de cookies:</strong><br />
-        • Se estiver logado no YouTube no <strong>Firefox</strong>, o modo automático costuma funcionar direto.<br />
-        • Se der erro de permissão ou preferir não depender do navegador aberto, exporte os cookies do YouTube no formato Netscape e salve em:<br />
-        <code id="cookiesPathText">cookies.txt</code>
+        <strong>Proteção zero-rastro ativa:</strong><br />
+        • Thumbnails passam por proxy local (<code>/api/thumb</code>) + <code>CSP</code> estrita: seu navegador faz <strong>zero conexões</strong> diretas ao Google/YouTube.<br />
+        • Nenhum log em <code>%TEMP%</code>, nenhum arquivo <code>watch_later</code> do <code>mpv</code> e parâmetros de rastreio (<code>si</code>, <code>pp</code>, <code>utm_*</code>) removidos.<br />
+        • Caminho opcional de cookies Netscape: <code id="cookiesPathText">cookies.txt</code>
       </div>
     </section>
   </main>
@@ -431,13 +647,35 @@
   <div id="toast"></div>
 
   <script>
+    const CSRF_TOKEN = document.querySelector('meta[name="ytlite-token"]')?.content || "";
     const state = {
       tab: "home",
       lastQuery: "",
       status: null,
+      reqSeq: 0,
+      controller: null,
+      prefetched: new Set(),
+      savedUrls: new Set(),
+      subLang: "off",
+      audioNorm: false,
+      pipActive: false,
+      sleepRemainingSec: 0,
+      sleepInterval: null,
+      dlPollTimer: null,
+      knownDlStates: new Map(),
+      itemsByUrl: new Map(),
+      viewCache: new Map(),
     };
 
     const $ = (id) => document.getElementById(id);
+
+    function apiFetch(url, opts = {}) {
+      const headers = new Headers(opts.headers || {});
+      if ((opts.method || "GET").toUpperCase() !== "GET") {
+        headers.set("X-YTLite-Token", CSRF_TOKEN);
+      }
+      return fetch(url, { ...opts, headers, credentials: "same-origin", referrerPolicy: "no-referrer" });
+    }
 
     function showToast(message) {
       const el = $("toast");
@@ -445,6 +683,13 @@
       el.classList.add("show");
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function cancelInFlight() {
+      if (state.controller) {
+        state.controller.abort();
+        state.controller = null;
+      }
     }
 
     function setActiveTab(tab) {
@@ -455,6 +700,7 @@
       $("configPanel").classList.toggle("hidden", tab !== "config");
       $("refreshBtn").classList.toggle("hidden", tab === "config");
       if (tab === "config") {
+        cancelInFlight();
         $("videoGrid").innerHTML = "";
         $("emptyState").classList.add("hidden");
         $("errorBanner").classList.add("hidden");
@@ -463,83 +709,175 @@
       }
     }
 
-    async function loadStatus() {
-      const res = await fetch("/api/status");
-      const data = await res.json();
-      state.status = data;
+    function showEmpty(message, withAnonymousQuickActions = false) {
+      const el = $("emptyState");
+      el.innerHTML = "";
+      const p = document.createElement("div");
+      p.textContent = message;
+      el.appendChild(p);
 
-      const mpvOk = Boolean(data.mpv);
-      const ytdlpOk = Boolean(data.yt_dlp);
+      if (withAnonymousQuickActions) {
+        const actions = document.createElement("div");
+        actions.className = "empty-actions";
 
-      $("mpvBadge").textContent = mpvOk ? "mpv: ok" : "mpv: faltando";
-      $("mpvBadge").className = `badge ${mpvOk ? "ok" : "missing"}`;
+        const goSearch = document.createElement("button");
+        goSearch.className = "primary";
+        goSearch.textContent = "Ir para Busca (/)";
+        goSearch.addEventListener("click", () => {
+          runSearch(state.lastQuery || $("searchInput").value);
+          $("searchInput").focus();
+        });
 
-      $("ytdlpBadge").textContent = ytdlpOk ? "yt-dlp: ok" : "yt-dlp: faltando";
-      $("ytdlpBadge").className = `badge ${ytdlpOk ? "ok" : "missing"}`;
+        const anonBtn = document.createElement("button");
+        anonBtn.textContent = "Usar Modo Anônimo (Sem Cookies)";
+        anonBtn.addEventListener("click", async () => {
+          const res = await apiFetch("/api/config", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ cookie_mode: "none" }),
+          });
+          if (res.ok) {
+            $("cfgCookieMode").value = "none";
+            showToast("Modo anônimo ativado (sem cookies).");
+            runSearch("");
+            $("searchInput").focus();
+          }
+        });
 
-      if (!mpvOk || !ytdlpOk) {
-        const banner = $("installBanner");
-        banner.innerHTML =
-          `Faltam dependências para rodar vídeos e carregar feeds. No terminal, execute: ` +
-          `<code>sudo apt update &amp;&amp; sudo apt install -y mpv yt-dlp</code>`;
-        banner.classList.remove("hidden");
-      } else {
-        $("installBanner").classList.add("hidden");
+        actions.append(goSearch, anonBtn);
+        el.appendChild(actions);
       }
-
-      const cfg = data.config || {};
-      $("qualitySelect").value = cfg.quality || "720";
-      $("cfgQuality").value = cfg.quality || "720";
-      $("cfgCookieMode").value = cfg.cookie_mode || "auto";
-      $("cfgBrowser").value = cfg.cookie_browser || "firefox";
-      $("cookiesPathText").textContent = data.cookies_file_path || "cookies.txt";
+      el.classList.remove("hidden");
     }
 
-    async function playVideo(url, mode) {
-      const quality = $("qualitySelect").value || "720";
-      showToast(mode === "audio" ? "Abrindo áudio no mpv…" : `Abrindo vídeo (${quality}p) no mpv…`);
+    async function loadStatus() {
       try {
-        const res = await fetch("/api/play", {
+        const res = await apiFetch("/api/status");
+        const data = await res.json();
+        state.status = data;
+
+        const mpvOk = Boolean(data.mpv);
+        const ytdlpOk = Boolean(data.yt_dlp);
+
+        $("mpvBadge").textContent = mpvOk ? "mpv: ok" : "mpv: faltando";
+        $("mpvBadge").className = `badge ${mpvOk ? "ok" : "missing"}`;
+
+        const inMem = data.inproc_ytdlp ? " (RAM)" : "";
+        $("ytdlpBadge").textContent = ytdlpOk ? `yt-dlp: ok${inMem}` : "yt-dlp: faltando";
+        $("ytdlpBadge").className = `badge ${ytdlpOk ? "ok" : "missing"}`;
+
+        if (!mpvOk || !ytdlpOk) {
+          const banner = $("installBanner");
+          const isWin = navigator.userAgent.includes("Windows");
+          const cmd = isWin
+            ? "winget install yt-dlp.yt-dlp mpv-player.mpv-CI.MSVC"
+            : "sudo apt update && sudo apt install -y mpv yt-dlp";
+          banner.innerHTML = `Faltam dependências para rodar vídeos e carregar feeds. Execute: <code>${cmd}</code>`;
+          banner.classList.remove("hidden");
+        } else {
+          $("installBanner").classList.add("hidden");
+        }
+
+        const cfg = data.config || {};
+        $("qualitySelect").value = cfg.quality || "720";
+        $("cfgQuality").value = cfg.quality || "720";
+        $("cfgCookieMode").value = cfg.cookie_mode || "auto";
+        $("cfgBrowser").value = cfg.cookie_browser || "firefox";
+        $("cfgProxy").value = cfg.proxy || "";
+        $("cfgEphemeral").checked = Boolean(cfg.ephemeral);
+        $("cookiesPathText").textContent = data.cookies_file_path || "cookies.txt";
+        syncVolumeUI(cfg.volume ?? 100);
+        syncSpeedUI(cfg.speed ?? 1.0);
+        syncExtraPlayerUI({
+          sub_lang: cfg.sub_lang || "off",
+          audio_norm: Boolean(cfg.audio_norm),
+          pip: Boolean(data.pip),
+          sleep_remaining_sec: Number(data.sleep_remaining_sec || 0),
+        });
+        updateSavedTabLabel(Number(data.favorites_count || 0));
+        return data;
+      } catch {
+        return null;
+      }
+    }
+
+    function schedulePrefetch(url, mode) {
+      const quality = $("qualitySelect").value || "720";
+      const key = `${url}|${mode}|${quality}`;
+      if (state.prefetched.has(key)) return;
+      state.prefetched.add(key);
+      if (state.prefetched.size > 80) {
+        const first = state.prefetched.values().next().value;
+        state.prefetched.delete(first);
+      }
+      apiFetch("/api/prefetch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, mode, quality }),
+      }).catch(() => {});
+    }
+
+    async function playVideo(url, mode, action = "replace") {
+      const quality = $("qualitySelect").value || "720";
+      if (action === "append") {
+        showToast("Adicionando à fila do mpv…");
+      } else {
+        showToast(mode === "audio" ? "Abrindo áudio no mpv…" : `Abrindo vídeo (${quality}p) no mpv…`);
+      }
+      try {
+        const res = await apiFetch("/api/play", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url, mode, quality }),
+          body: JSON.stringify({ url, mode, quality, action }),
         });
         const data = await res.json();
-        if (!data.ok) {
-          showToast(data.message || "Erro ao abrir no mpv.");
-        }
+        showToast(data.message || (data.ok ? "Enviado ao mpv." : "Erro ao abrir no mpv."));
       } catch {
         showToast("Falha de comunicação com o servidor local.");
       }
     }
 
-    function renderVideos(items) {
+    function renderVideos(items, emptyHint = false) {
       const grid = $("videoGrid");
-      const empty = $("emptyState");
       grid.innerHTML = "";
+      state.itemsByUrl.clear();
 
       if (!items || items.length === 0) {
-        empty.textContent = "Nenhum vídeo encontrado nessa aba.";
-        empty.classList.remove("hidden");
+        if (emptyHint) {
+          showEmpty(
+            "Nenhum vídeo retornado. Para Recomendações/Inscrições, faça login no YouTube no navegador configurado (ou use cookies.txt).",
+            true
+          );
+        } else {
+          showEmpty("Nenhum vídeo encontrado nessa aba.", false);
+        }
         return;
       }
-      empty.classList.add("hidden");
+      $("emptyState").classList.add("hidden");
 
       const frag = document.createDocumentFragment();
       for (const item of items) {
+        state.itemsByUrl.set(item.url, item);
+
         const card = document.createElement("article");
         card.className = "card";
+        card.dataset.url = item.url;
+        if (item.is_playlist) card.dataset.playlist = "1";
 
         const thumbWrap = document.createElement("div");
         thumbWrap.className = "thumb-wrap";
-        thumbWrap.addEventListener("click", () => playVideo(item.url, "video"));
+        thumbWrap.dataset.act = "play-video";
 
         if (item.thumbnail) {
           const img = document.createElement("img");
           img.src = item.thumbnail;
           img.alt = item.title;
+          img.width = 320;
+          img.height = 180;
           img.loading = "lazy";
           img.decoding = "async";
+          img.referrerPolicy = "no-referrer";
+          img.onerror = function () { this.style.display = "none"; };
           thumbWrap.appendChild(img);
         }
 
@@ -557,7 +895,7 @@
         title.className = "title";
         title.textContent = item.title;
         title.title = item.title;
-        title.addEventListener("click", () => playVideo(item.url, "video"));
+        title.dataset.act = "play-video";
 
         const channel = document.createElement("div");
         channel.className = "channel";
@@ -569,14 +907,48 @@
         const watchBtn = document.createElement("button");
         watchBtn.className = "primary";
         watchBtn.textContent = "Assistir";
-        watchBtn.addEventListener("click", () => playVideo(item.url, "video"));
+        watchBtn.dataset.act = "play-video";
 
         const audioBtn = document.createElement("button");
         audioBtn.textContent = "Só áudio";
-        audioBtn.addEventListener("click", () => playVideo(item.url, "audio"));
+        audioBtn.dataset.act = "play-audio";
 
-        actions.append(watchBtn, audioBtn);
-        body.append(title, channel, actions);
+        const queueBtn = document.createElement("button");
+        queueBtn.className = "queue-btn";
+        queueBtn.textContent = "+ Fila";
+        queueBtn.title = "Adicionar à fila do mpv sem interromper o vídeo atual";
+        queueBtn.dataset.act = "queue";
+
+        actions.append(watchBtn, audioBtn, queueBtn);
+
+        const subActions = document.createElement("div");
+        subActions.className = "actions-sub";
+
+        const mp3Btn = document.createElement("button");
+        mp3Btn.textContent = "⬇ MP3";
+        mp3Btn.title = "Baixar áudio em MP3 para Downloads/YT-Lite";
+        mp3Btn.dataset.act = "dl-mp3";
+
+        const mp4Btn = document.createElement("button");
+        mp4Btn.textContent = "⬇ MP4";
+        mp4Btn.title = "Baixar vídeo em MP4 (na qualidade selecionada) para Downloads/YT-Lite";
+        mp4Btn.dataset.act = "dl-mp4";
+
+        const isSaved = state.savedUrls.has(item.url);
+        const favBtn = document.createElement("button");
+        favBtn.className = `fav-btn ${isSaved ? "saved" : ""}`;
+        favBtn.textContent = isSaved ? "⭐" : "☆";
+        favBtn.title = isSaved ? "Remover dos Salvos locais" : "Salvar localmente (sem conta Google)";
+        favBtn.dataset.act = "fav";
+
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "copy-btn";
+        copyBtn.textContent = "📋";
+        copyBtn.title = "Copiar link limpo (sem parâmetros de rastreio)";
+        copyBtn.dataset.act = "copy";
+
+        subActions.append(mp3Btn, mp4Btn, favBtn, copyBtn);
+        body.append(title, channel, actions, subActions);
         card.append(thumbWrap, body);
         frag.appendChild(card);
       }
@@ -584,17 +956,103 @@
       grid.appendChild(frag);
     }
 
+    // Event Delegation único no grid (zero closures por card + prefetch sem desperdício durante scroll)
+    let lastScrollTs = 0;
+    let gridHoverTimer = null;
+    let hoveredCard = null;
+    window.addEventListener("scroll", () => { lastScrollTs = performance.now(); }, { passive: true });
+
+    $("videoGrid").addEventListener("click", (e) => {
+      const target = e.target.closest("[data-act]");
+      if (!target) return;
+      const card = target.closest(".card");
+      if (!card) return;
+      const url = card.dataset.url;
+      const item = state.itemsByUrl.get(url);
+      if (!item) return;
+      const act = target.dataset.act;
+      if (act === "play-video") playVideo(url, "video", "replace");
+      else if (act === "play-audio") playVideo(url, "audio", "replace");
+      else if (act === "queue") playVideo(url, "video", "append");
+      else if (act === "dl-mp3") startDownload(url, "mp3");
+      else if (act === "dl-mp4") startDownload(url, "mp4");
+      else if (act === "fav") toggleSavedItem(item, target, card);
+      else if (act === "copy") copyCleanLink(url);
+    });
+
+    $("videoGrid").addEventListener("mouseover", (e) => {
+      const card = e.target.closest(".card");
+      if (!card || card === hoveredCard) return;
+      hoveredCard = card;
+      clearTimeout(gridHoverTimer);
+      if (card.dataset.playlist === "1") return;
+      const url = card.dataset.url;
+      gridHoverTimer = setTimeout(() => {
+        if (hoveredCard === card && (performance.now() - lastScrollTs) > 150) {
+          schedulePrefetch(url, "video");
+        }
+      }, 120);
+    });
+
+    $("videoGrid").addEventListener("mouseout", (e) => {
+      if (!hoveredCard) return;
+      const rel = e.relatedTarget;
+      if (!rel || !hoveredCard.contains(rel)) {
+        hoveredCard = null;
+        clearTimeout(gridHoverTimer);
+      }
+    });
+
+    function getClientViewCache(key) {
+      const hit = state.viewCache.get(key);
+      if (!hit) return null;
+      if (Date.now() - hit.ts > 30000) {
+        state.viewCache.delete(key);
+        return null;
+      }
+      return hit.data;
+    }
+
+    function putClientViewCache(key, data) {
+      if (state.viewCache.size >= 8) {
+        state.viewCache.delete(state.viewCache.keys().next().value);
+      }
+      state.viewCache.set(key, { ts: Date.now(), data });
+    }
+
     async function loadFeed(type, refresh = false) {
       setActiveTab(type);
+      cancelInFlight();
+      const seq = ++state.reqSeq;
+      const viewKey = `feed:${type}`;
+      if (!refresh) {
+        const fast = getClientViewCache(viewKey);
+        if (fast) {
+          $("errorBanner").classList.add("hidden");
+          $("loadingState").classList.add("hidden");
+          $("metaInfo").textContent = `${fast.items.length} vídeos • ${fast.cookie_source || ""} • instantâneo`;
+          renderVideos(fast.items, true);
+          return;
+        }
+      }
+      const ctrl = new AbortController();
+      state.controller = ctrl;
+
       $("errorBanner").classList.add("hidden");
       $("emptyState").classList.add("hidden");
       $("videoGrid").innerHTML = "";
+      $("loadingState").textContent = "Carregando feed…";
       $("loadingState").classList.remove("hidden");
       $("metaInfo").textContent = "";
 
+      const t0 = performance.now();
       try {
-        const res = await fetch(`/api/feed?type=${encodeURIComponent(type)}&refresh=${refresh ? "1" : "0"}`);
+        const res = await apiFetch(
+          `/api/feed?type=${encodeURIComponent(type)}&refresh=${refresh ? "1" : "0"}`,
+          { signal: ctrl.signal }
+        );
         const data = await res.json();
+        if (seq !== state.reqSeq) return;
         $("loadingState").classList.add("hidden");
 
         if (!data.ok) {
@@ -602,10 +1060,14 @@
           $("errorBanner").classList.remove("hidden");
           return;
         }
-        const cacheLabel = data.cached ? "cache" : "ao vivo";
-        $("metaInfo").textContent = `${data.items.length} vídeos • ${data.cookie_source || ""} (${cacheLabel})`;
-        renderVideos(data.items);
-      } catch {
+        putClientViewCache(viewKey, data);
+        const elapsed = Math.round(performance.now() - t0);
+        const cacheLabel = data.cached ? (data.stale ? "cache (atualizando)" : "cache") : (data.engine || "ao vivo");
+        $("metaInfo").textContent = `${data.items.length} vídeos • ${data.cookie_source || ""} • ${cacheLabel} • ${elapsed} ms`;
+        renderVideos(data.items, true);
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        if (seq !== state.reqSeq) return;
         $("loadingState").classList.add("hidden");
         $("errorBanner").textContent = "Erro ao conectar no servidor local.";
         $("errorBanner").classList.remove("hidden");
@@ -615,24 +1077,45 @@
     async function runSearch(query, refresh = false) {
       query = (query || "").trim();
       setActiveTab("search");
+      cancelInFlight();
+      const seq = ++state.reqSeq;
+
       $("errorBanner").classList.add("hidden");
       $("videoGrid").innerHTML = "";
       if (!query) {
         $("loadingState").classList.add("hidden");
-        $("emptyState").textContent = "Digite um termo na barra acima para buscar vídeos.";
-        $("emptyState").classList.remove("hidden");
+        showEmpty("Digite um termo ou cole um link do YouTube na barra acima.", false);
         $("metaInfo").textContent = "";
         return;
       }
 
       state.lastQuery = query;
+      const viewKey = `search:${query.toLowerCase()}`;
+      if (!refresh) {
+        const fast = getClientViewCache(viewKey);
+        if (fast) {
+          $("loadingState").classList.add("hidden");
+          $("metaInfo").textContent = `${fast.items.length} resultados • instantâneo`;
+          renderVideos(fast.items, false);
+          return;
+        }
+      }
+
+      const ctrl = new AbortController();
+      state.controller = ctrl;
       $("emptyState").classList.add("hidden");
+      $("loadingState").textContent = "Buscando…";
       $("loadingState").classList.remove("hidden");
       $("metaInfo").textContent = "";
 
+      const t0 = performance.now();
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&refresh=${refresh ? "1" : "0"}`);
+        const res = await apiFetch(
+          `/api/search?q=${encodeURIComponent(query)}&refresh=${refresh ? "1" : "0"}`,
+          { signal: ctrl.signal }
+        );
         const data = await res.json();
+        if (seq !== state.reqSeq) return;
         $("loadingState").classList.add("hidden");
 
         if (!data.ok) {
@@ -640,14 +1123,41 @@
           $("errorBanner").classList.remove("hidden");
           return;
         }
-        const cacheLabel = data.cached ? "cache" : "ao vivo";
-        $("metaInfo").textContent = `${data.items.length} resultados (${cacheLabel})`;
-        renderVideos(data.items);
-      } catch {
+        putClientViewCache(viewKey, data);
+        const elapsed = Math.round(performance.now() - t0);
+        const srcLabel = data.cached ? (data.stale ? "cache (atualizando)" : "cache") : (data.engine || "ao vivo");
+        $("metaInfo").textContent = `${data.items.length} resultados • ${srcLabel} • ${elapsed} ms`;
+        renderVideos(data.items, false);
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        if (seq !== state.reqSeq) return;
         $("loadingState").classList.add("hidden");
         $("errorBanner").textContent = "Erro ao conectar no servidor local.";
         $("errorBanner").classList.remove("hidden");
       }
+    }
+
+    async function triggerPanic() {
+      cancelInFlight();
+      state.reqSeq++;
+      state.lastQuery = "";
+      state.prefetched.clear();
+      state.viewCache.clear();
+      state.itemsByUrl.clear();
+      stopSleepCountdown();
+      stopDownloadPolling();
+      $("dlBadge").classList.add("hidden");
+      syncExtraPlayerUI({ pip: false, sleep_remaining_sec: 0, ab_state: "off" });
+      $("searchInput").value = "";
+      $("videoGrid").innerHTML = "";
+      $("metaInfo").textContent = "";
+      $("errorBanner").classList.add("hidden");
+      try {
+        await apiFetch("/api/panic", { method: "POST" });
+      } catch {}
+      await syncFavoritesSet();
+      showEmpty("Rastro em memória limpo e player encerrado.", false);
+      showToast("Rastro em memória limpo e player encerrado.");
     }
 
     document.querySelectorAll(".tab").forEach((btn) => {
@@ -655,6 +1165,8 @@
         const tab = btn.dataset.tab;
         if (tab === "config") {
           setActiveTab("config");
+        } else if (tab === "saved") {
+          loadSavedTab();
         } else if (tab === "search") {
           runSearch(state.lastQuery || $("searchInput").value);
         } else {
@@ -671,6 +1183,8 @@
     $("refreshBtn").addEventListener("click", () => {
       if (state.tab === "search") {
         runSearch(state.lastQuery || $("searchInput").value, true);
+      } else if (state.tab === "saved") {
+        loadSavedTab();
       } else if (state.tab !== "config") {
         loadFeed(state.tab, true);
       }
@@ -679,7 +1193,8 @@
     $("qualitySelect").addEventListener("change", async () => {
       const q = $("qualitySelect").value;
       $("cfgQuality").value = q;
-      await fetch("/api/config", {
+      state.prefetched.clear();
+      await apiFetch("/api/config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ quality: q }),
@@ -692,34 +1207,368 @@
         cookie_mode: $("cfgCookieMode").value,
         cookie_browser: $("cfgBrowser").value,
         quality: $("cfgQuality").value,
+        proxy: $("cfgProxy").value.trim(),
+        ephemeral: $("cfgEphemeral").checked,
       };
-      const res = await fetch("/api/config", {
+      const res = await apiFetch("/api/config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (res.ok) {
-        $("qualitySelect").value = payload.quality;
-        showToast("Configurações salvas e cache limpo.");
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        $("qualitySelect").value = data.config.quality;
+        $("cfgProxy").value = data.config.proxy || "";
+        state.prefetched.clear();
+        state.viewCache.clear();
+        showToast(data.config.ephemeral ? "Salvo apenas em RAM (Modo Efêmero)." : "Configurações salvas e cache limpo.");
         loadStatus();
+      } else {
+        showToast(data.error || "Configuração inválida.");
       }
     });
 
     $("clearCacheBtn").addEventListener("click", async () => {
-      await fetch("/api/cache/clear", { method: "POST" });
+      state.prefetched.clear();
+      state.viewCache.clear();
+      await apiFetch("/api/cache/clear", { method: "POST" });
       showToast("Cache limpo.");
     });
 
+    $("stopMpvBtn").addEventListener("click", async () => {
+      await apiFetch("/api/mpv/stop", { method: "POST" });
+      showToast("Player mpv encerrado.");
+    });
+
+    let currentSpeed = 1.0;
+    let volSendTimer = null;
+
+    function syncVolumeUI(val) {
+      const v = Math.max(0, Math.min(150, Math.round(Number(val) || 0)));
+      $("volSlider").value = String(v);
+      $("volLabel").textContent = `${v}%`;
+      $("muteBtn").textContent = v === 0 ? "🔇" : "🔊";
+    }
+
+    function syncSpeedUI(val) {
+      currentSpeed = Math.max(0.25, Math.min(3.0, Math.round((Number(val) || 1.0) * 100) / 100));
+      $("speedLabel").textContent = `${currentSpeed.toFixed(2)}x`;
+      document.querySelectorAll(".speed-pill").forEach((btn) => {
+        const p = Number(btn.dataset.speed);
+        btn.classList.toggle("active", Math.abs(p - currentSpeed) < 0.01);
+      });
+    }
+
+    async function sendMpvControl(payload) {
+      try {
+        const res = await apiFetch("/api/mpv/control", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          syncExtraPlayerUI(data);
+          if (data.message) showToast(data.message);
+        }
+        return data;
+      } catch {
+        return null;
+      }
+    }
+
+    function updateSavedTabLabel(count) {
+      $("savedTabBtn").textContent = count > 0 ? `⭐ Salvos (${count})` : "⭐ Salvos";
+    }
+
+    async function syncFavoritesSet() {
+      try {
+        const res = await apiFetch("/api/favorites");
+        const data = await res.json();
+        if (data && data.ok) {
+          state.savedUrls = new Set(data.urls || []);
+          updateSavedTabLabel(state.savedUrls.size);
+          return data.items || [];
+        }
+      } catch {}
+      return [];
+    }
+
+    async function loadSavedTab() {
+      setActiveTab("saved");
+      cancelInFlight();
+      $("errorBanner").classList.add("hidden");
+      $("loadingState").classList.add("hidden");
+      const items = await syncFavoritesSet();
+      $("metaInfo").textContent = `${items.length} salvos localmente`;
+      if (!items.length) {
+        $("videoGrid").innerHTML = "";
+        showEmpty("Nenhum vídeo salvo ainda. Clique em ☆ em qualquer card para montar sua lista local (sem conta Google).", false);
+      } else {
+        renderVideos(items, false);
+      }
+    }
+
+    async function toggleSavedItem(item, btnEl, cardEl) {
+      try {
+        const res = await apiFetch("/api/favorites/toggle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ item }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data.error || "Erro ao salvar favorito.");
+          return;
+        }
+        if (data.saved) {
+          state.savedUrls.add(item.url);
+          btnEl.textContent = "⭐";
+          btnEl.classList.add("saved");
+          btnEl.title = "Remover dos Salvos locais";
+          showToast("⭐ Adicionado aos Salvos locais.");
+        } else {
+          state.savedUrls.delete(item.url);
+          btnEl.textContent = "☆";
+          btnEl.classList.remove("saved");
+          btnEl.title = "Salvar localmente (sem conta Google)";
+          showToast("Removido dos Salvos.");
+          if (state.tab === "saved" && cardEl) {
+            cardEl.remove();
+            $("metaInfo").textContent = `${data.count} salvos localmente`;
+            if (data.count === 0) {
+              showEmpty("Nenhum vídeo salvo ainda. Clique em ☆ em qualquer card para montar sua lista local (sem conta Google).", false);
+            }
+          }
+        }
+        updateSavedTabLabel(data.count);
+      } catch {
+        showToast("Falha ao atualizar Salvos.");
+      }
+    }
+
+    async function copyCleanLink(url) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = url;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        showToast("📋 Link limpo copiado (sem rastreadores)!");
+      } catch {
+        showToast("Não foi possível copiar o link.");
+      }
+    }
+
+    function stopDownloadPolling() {
+      if (state.dlPollTimer) {
+        clearInterval(state.dlPollTimer);
+        state.dlPollTimer = null;
+      }
+    }
+
+    async function pollDownloads() {
+      try {
+        const res = await apiFetch("/api/downloads");
+        const data = await res.json();
+        if (!data || !data.ok) return;
+        const jobs = data.jobs || [];
+        let running = 0;
+        let topPct = 0;
+        for (const j of jobs) {
+          const prev = state.knownDlStates.get(j.id);
+          if (j.status === "running") {
+            running++;
+            if (running === 1) topPct = j.percent || 0;
+          } else if (prev === "running" && j.status === "done") {
+            showToast(`✅ Download salvo em Downloads\\YT-Lite: ${j.file || j.title}`);
+          } else if (prev === "running" && j.status === "error") {
+            showToast(`❌ Erro no download: ${j.error || "falha"}`);
+          }
+          state.knownDlStates.set(j.id, j.status);
+        }
+        const badge = $("dlBadge");
+        if (running > 0) {
+          badge.textContent = running === 1 ? `⬇ Baixando (${topPct}%)…` : `⬇ ${running} downloads (${topPct}%)…`;
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+          stopDownloadPolling();
+        }
+      } catch {}
+    }
+
+    async function startDownload(url, kind) {
+      const quality = $("qualitySelect").value || "720";
+      showToast(`⬇ Iniciando download ${kind.toUpperCase()}…`);
+      try {
+        const res = await apiFetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, kind, quality }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          if (data.job) state.knownDlStates.set(data.job.id, "running");
+          $("dlBadge").textContent = `⬇ Baixando ${kind.toUpperCase()} (0%)…`;
+          $("dlBadge").classList.remove("hidden");
+          if (!state.dlPollTimer) {
+            state.dlPollTimer = setInterval(pollDownloads, 1200);
+          }
+        } else {
+          showToast(data.error || "Não foi possível iniciar o download.");
+        }
+      } catch {
+        showToast("Falha de comunicação ao iniciar download.");
+      }
+    }
+
+    function stopSleepCountdown() {
+      if (state.sleepInterval) {
+        clearInterval(state.sleepInterval);
+        state.sleepInterval = null;
+      }
+      state.sleepRemainingSec = 0;
+    }
+
+    function renderSleepButton() {
+      const btn = $("sleepBtn");
+      if (state.sleepRemainingSec > 0) {
+        const mins = Math.floor(state.sleepRemainingSec / 60);
+        const secs = state.sleepRemainingSec % 60;
+        btn.textContent = `🌙 ${mins}:${String(secs).padStart(2, "0")}`;
+        btn.classList.add("active");
+      } else {
+        btn.textContent = "🌙 Timer";
+        btn.classList.remove("active");
+      }
+    }
+
+    function setSleepCountdown(sec) {
+      stopSleepCountdown();
+      state.sleepRemainingSec = Math.max(0, Math.round(Number(sec) || 0));
+      renderSleepButton();
+      if (state.sleepRemainingSec > 0) {
+        state.sleepInterval = setInterval(() => {
+          state.sleepRemainingSec = Math.max(0, state.sleepRemainingSec - 1);
+          renderSleepButton();
+          if (state.sleepRemainingSec <= 0) {
+            stopSleepCountdown();
+            showToast("🌙 Sleep Timer finalizado — mpv encerrado.");
+          }
+        }, 1000);
+      }
+    }
+
+    function syncExtraPlayerUI(data) {
+      if (!data) return;
+      if (typeof data.sub_lang === "string") {
+        state.subLang = data.sub_lang;
+        const ccBtn = $("ccBtn");
+        ccBtn.textContent = `💬 CC: ${state.subLang.toUpperCase()}`;
+        ccBtn.classList.toggle("active", state.subLang !== "off");
+      }
+      if (typeof data.audio_norm === "boolean") {
+        state.audioNorm = data.audio_norm;
+        $("normBtn").classList.toggle("active", state.audioNorm);
+      }
+      if (typeof data.pip === "boolean") {
+        state.pipActive = data.pip;
+        $("pipBtn").classList.toggle("active", state.pipActive);
+      }
+      if (typeof data.ab_state === "string") {
+        const ab = $("abBtn");
+        if (data.ab_state === "a") {
+          ab.textContent = "🔁 A…";
+          ab.classList.add("active");
+        } else if (data.ab_state === "ab") {
+          ab.textContent = "🔁 A↔B";
+          ab.classList.add("active");
+        } else {
+          ab.textContent = "🔁 A-B";
+          ab.classList.remove("active");
+        }
+      }
+      if (typeof data.sleep_remaining_sec === "number") {
+        setSleepCountdown(data.sleep_remaining_sec);
+      }
+    }
+
+    $("pipBtn").addEventListener("click", () => sendMpvControl({ cmd: "pip" }));
+    $("ccBtn").addEventListener("click", () => {
+      const order = ["off", "pt", "en"];
+      const next = order[(order.indexOf(state.subLang) + 1) % order.length];
+      sendMpvControl({ sub_lang: next });
+    });
+    $("normBtn").addEventListener("click", () => sendMpvControl({ audio_norm: !state.audioNorm }));
+    $("abBtn").addEventListener("click", () => sendMpvControl({ cmd: "ab_loop" }));
+    $("shotBtn").addEventListener("click", () => sendMpvControl({ cmd: "screenshot" }));
+    $("sleepBtn").addEventListener("click", () => {
+      const remMin = state.sleepRemainingSec / 60;
+      let nextMin = 15;
+      if (remMin > 0 && remMin <= 15) nextMin = 30;
+      else if (remMin > 15 && remMin <= 30) nextMin = 60;
+      else if (remMin > 30) nextMin = 0;
+      sendMpvControl({ sleep_minutes: nextMin });
+    });
+
+    function pushVolume(val) {
+      const v = Math.max(0, Math.min(150, Math.round(Number(val) || 0)));
+      syncVolumeUI(v);
+      clearTimeout(volSendTimer);
+      volSendTimer = setTimeout(() => sendMpvControl({ volume: v }), 45);
+    }
+
+    function pushSpeed(val) {
+      syncSpeedUI(val);
+      sendMpvControl({ speed: currentSpeed });
+    }
+
+    $("volSlider").addEventListener("input", (e) => pushVolume(e.target.value));
+    $("volGroup").addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const cur = Number($("volSlider").value) || 0;
+      const step = e.deltaY < 0 ? 5 : -5;
+      pushVolume(cur + step);
+    }, { passive: false });
+
+    $("speedDownBtn").addEventListener("click", () => pushSpeed(Math.round((currentSpeed - 0.25) * 4) / 4));
+    $("speedUpBtn").addEventListener("click", () => pushSpeed(Math.round((currentSpeed + 0.25) * 4) / 4));
+    document.querySelectorAll(".speed-pill").forEach((btn) => {
+      btn.addEventListener("click", () => pushSpeed(Number(btn.dataset.speed)));
+    });
+    document.querySelectorAll("[data-mpv-cmd]").forEach((btn) => {
+      btn.addEventListener("click", () => sendMpvControl({ cmd: btn.dataset.mpvCmd }));
+    });
+
+    $("panicBtn").addEventListener("click", triggerPanic);
+
     document.addEventListener("keydown", (e) => {
-      if (e.key === "/" && document.activeElement !== $("searchInput")) {
+      if (e.key === "/" && document.activeElement !== $("searchInput") && document.activeElement?.tagName !== "INPUT") {
         e.preventDefault();
         $("searchInput").focus();
+      } else if (e.shiftKey && e.key === "Delete") {
+        e.preventDefault();
+        triggerPanic();
       }
     });
 
     (async () => {
-      await loadStatus();
-      await loadFeed("home", false);
+      const [status] = await Promise.all([loadStatus(), syncFavoritesSet()]);
+      const mode = status?.config?.cookie_mode || "auto";
+      if (mode === "none") {
+        runSearch("");
+        $("searchInput").focus();
+      } else {
+        loadFeed("home", false);
+      }
     })();
   </script>
 </body>

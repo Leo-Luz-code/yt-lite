@@ -192,7 +192,7 @@ class YTLiteWindow(Gtk.Window):
 
         # Controles à direita
         self.quality_combo = Gtk.ComboBoxText()
-        for q in ("720", "480", "360"):
+        for q in ("1080", "720", "480", "360"):
             self.quality_combo.append(q, f"{q}p")
         self.quality_combo.set_active_id(str(self.cfg.get("quality", "720")))
         self.quality_combo.set_tooltip_text("Qualidade máxima no mpv")
@@ -537,20 +537,34 @@ class YTLiteWindow(Gtk.Window):
             urls.append(f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg")
             urls.append(f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg")
         raw_thumb = (item.get("thumbnail") or "").strip()
-        if raw_thumb and raw_thumb not in urls:
+        if raw_thumb and raw_thumb.startswith(("https://", "http://")) and raw_thumb not in urls:
             urls.append(raw_thumb)
         return urls
 
     def _load_thumbs_worker(
         self, seq: int, jobs: list[tuple[list[str], str, Gtk.Image]]
     ) -> None:
+        proxy = str(self.cfg.get("proxy") or "").strip()
+        opener = (
+            urllib.request.build_opener(
+                urllib.request.ProxyHandler({"http": proxy, "https": proxy})
+            )
+            if proxy
+            else urllib.request.build_opener()
+        )
         for urls, cache_key, img_widget in jobs:
             if seq != self.request_seq:
                 return
             for url in urls:
                 try:
-                    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-                    with urllib.request.urlopen(req, timeout=8) as resp:
+                    req = urllib.request.Request(
+                        url,
+                        headers={
+                            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
+                            "Accept": "image/jpeg,image/*;q=0.8",
+                        },
+                    )
+                    with opener.open(req, timeout=8) as resp:
                         raw = resp.read()
                     loader = GdkPixbuf.PixbufLoader()
                     loader.set_size(THUMB_W, THUMB_H)

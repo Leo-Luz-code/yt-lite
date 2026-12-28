@@ -1,4 +1,6 @@
 @echo off
+setlocal
 cd /d "%~dp0"
-python app.py
+set PYTHONDONTWRITEBYTECODE=1
+python -B -OO app.py
 pause
