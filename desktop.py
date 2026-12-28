@@ -298,7 +298,7 @@ class YTLiteWindow(Gtk.Window):
             ("home", "Recomendações"),
             ("subs", "Inscrições"),
             ("watchlater", "Assistir depois"),
-            ("saved", "⭐ Salvos"),
+            ("saved", "★ Salvos"),
             ("search", "Busca"),
         ]:
             btn = Gtk.Button(label=label)
@@ -362,7 +362,7 @@ class YTLiteWindow(Gtk.Window):
         self.ytdlp_badge.get_style_context().add_class("badge")
         search_bar.pack_start(self.ytdlp_badge, False, False, 0)
 
-        self.dl_badge = Gtk.Label(label="⬇ …")
+        self.dl_badge = Gtk.Label(label="↓ …")
         self.dl_badge.get_style_context().add_class("badge")
         self.dl_badge.get_style_context().add_class("badge-dl")
         self.dl_badge.set_no_show_all(True)
@@ -496,7 +496,7 @@ class YTLiteWindow(Gtk.Window):
 
     def _update_saved_tab_label(self) -> None:
         count = len(self._saved_urls)
-        self.tab_buttons["saved"].set_label(f"⭐ Salvos ({count})" if count > 0 else "⭐ Salvos")
+        self.tab_buttons["saved"].set_label(f"★ Salvos ({count})" if count > 0 else "★ Salvos")
 
     def _set_loading(self, loading: bool, text: str = "") -> None:
         if loading:
@@ -850,10 +850,10 @@ class YTLiteWindow(Gtk.Window):
         ctx = btn.get_style_context()
         if saved:
             self._saved_urls.add(url)
-            btn.set_label("⭐")
+            btn.set_label("★")
             ctx.add_class("btn-fav-saved")
             btn.set_tooltip_text("Remover dos Salvos locais")
-            self.show_toast("⭐ Adicionado aos Salvos locais.")
+            self.show_toast("★ Adicionado aos Salvos locais.")
         else:
             self._saved_urls.discard(url)
             btn.set_label("☆")
@@ -877,11 +877,11 @@ class YTLiteWindow(Gtk.Window):
         clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         clipboard.set_text(clean_url, -1)
         clipboard.store()
-        self.show_toast("📋 Link limpo copiado (sem rastreadores)!")
+        self.show_toast("Link limpo copiado (sem rastreadores)!")
 
     def _start_download(self, url: str, kind: str) -> None:
         quality = self.quality_combo.get_active_id() or str(self.cfg.get("quality", "720"))
-        self.show_toast(f"⬇ Iniciando download {kind.upper()}…")
+        self.show_toast(f"↓ Iniciando download {kind.upper()}…")
         try:
             res = backend.start_download(url, kind, quality)
         except ValueError as exc:
@@ -890,7 +890,7 @@ class YTLiteWindow(Gtk.Window):
         job = res.get("job") or {}
         if job.get("id"):
             self._known_dl_states[str(job["id"])] = "running"
-        self.dl_badge.set_text(f"⬇ Baixando {kind.upper()} (0%)…")
+        self.dl_badge.set_text(f"↓ Baixando {kind.upper()} (0%)…")
         self.dl_badge.show()
         if self._dl_poll_source_id is None:
             self._dl_poll_source_id = GLib.timeout_add(1200, self._poll_downloads)
@@ -909,13 +909,13 @@ class YTLiteWindow(Gtk.Window):
                 if running == 1:
                     top_pct = int(j.get("percent") or 0)
             elif prev == "running" and status == "done":
-                self.show_toast(f"✅ Download salvo em Downloads/YT-Lite: {j.get('file') or j.get('title')}")
+                self.show_toast(f"Download salvo em Downloads/YT-Lite: {j.get('file') or j.get('title')}")
             elif prev == "running" and status == "error":
-                self.show_toast(f"❌ Erro no download: {j.get('error') or 'falha'}")
+                self.show_toast(f"Erro no download: {j.get('error') or 'falha'}")
             self._known_dl_states[jid] = status
 
         if running > 0:
-            txt = f"⬇ Baixando ({top_pct}%)…" if running == 1 else f"⬇ {running} downloads ({top_pct}%)…"
+            txt = f"↓ Baixando ({top_pct}%)…" if running == 1 else f"↓ {running} downloads ({top_pct}%)…"
             self.dl_badge.set_text(txt)
             self.dl_badge.show()
             return True
@@ -1332,18 +1332,18 @@ class YTLiteWindow(Gtk.Window):
         # Linha 2: Ferramentas
         sub_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
 
-        mp3_btn = Gtk.Button(label="⬇ MP3")
+        mp3_btn = Gtk.Button(label="↓ MP3")
         mp3_btn.get_style_context().add_class("btn-sub")
         mp3_btn.set_tooltip_text("Baixar áudio em MP3 para Downloads/YT-Lite")
         mp3_btn.connect("clicked", lambda _b: self._start_download(url, "mp3"))
 
-        mp4_btn = Gtk.Button(label="⬇ MP4")
+        mp4_btn = Gtk.Button(label="↓ MP4")
         mp4_btn.get_style_context().add_class("btn-sub")
         mp4_btn.set_tooltip_text("Baixar vídeo em MP4 (na qualidade selecionada) para Downloads/YT-Lite")
         mp4_btn.connect("clicked", lambda _b: self._start_download(url, "mp4"))
 
         is_saved = url in self._saved_urls
-        fav_btn = Gtk.Button(label="⭐" if is_saved else "☆")
+        fav_btn = Gtk.Button(label="★" if is_saved else "☆")
         fav_btn.get_style_context().add_class("btn-sub")
         if is_saved:
             fav_btn.get_style_context().add_class("btn-fav-saved")
@@ -1352,7 +1352,7 @@ class YTLiteWindow(Gtk.Window):
         )
         fav_btn.connect("clicked", lambda b: self._on_toggle_fav(item, b, card_event))
 
-        copy_btn = Gtk.Button(label="📋")
+        copy_btn = Gtk.Button(label="Link")
         copy_btn.get_style_context().add_class("btn-sub")
         copy_btn.set_tooltip_text("Copiar link limpo (sem parâmetros de rastreio)")
         copy_btn.connect("clicked", lambda _b: self._copy_clean_link(url))
