@@ -29,7 +29,6 @@ import app as backend  # noqa: E402
 THUMB_W = 272
 THUMB_H = 153
 ICON_FILE = BASE_DIR / "yt-lite.svg"
-SPEED_PRESETS = (1.0, 1.25, 1.5, 2.0, 2.5, 3.0)
 VIEW_CACHE_TTL = 30.0
 VIEW_CACHE_MAX = 8
 THUMB_CACHE_MAX = 160
@@ -47,46 +46,6 @@ headerbar {
     background-color: #14171d;
     border-bottom: 1px solid #262b38;
     padding: 8px 12px;
-}
-.player-bar {
-    background-color: #141820;
-    border-bottom: 1px solid #262b38;
-    padding: 6px 12px;
-}
-.ctrl-btn {
-    background: #222631;
-    color: #eef1f7;
-    border: 1px solid #2c313f;
-    border-radius: 6px;
-    padding: 3px 7px;
-    min-height: 24px;
-    min-width: 24px;
-    font-size: 12px;
-}
-.ctrl-btn:hover {
-    background: #2b303e;
-}
-.ctrl-active {
-    background: #ef4444;
-    border-color: #ef4444;
-    color: #ffffff;
-    font-weight: 600;
-}
-.ctrl-active:hover {
-    background: #dc2626;
-}
-.ctrl-label {
-    color: #9aa3b2;
-    font-size: 11px;
-}
-.ctrl-readout {
-    color: #eef1f7;
-    font-weight: 600;
-    font-size: 11px;
-}
-.ctrl-sep {
-    background-color: #2c313f;
-    min-width: 1px;
 }
 .badge {
     font-size: 11px;
@@ -239,26 +198,7 @@ headerbar {
     padding: 8px 14px;
     font-size: 12px;
 }
-scale trough {
-    background-color: #2c313f;
-    min-height: 4px;
-    border-radius: 4px;
-}
-scale highlight {
-    background-color: #ef4444;
-    border-radius: 4px;
-}
-scale slider {
-    background-color: #eef1f7;
-    min-width: 12px;
-    min-height: 12px;
-    border-radius: 999px;
-}
 """
-
-
-def _format_speed_label(speed: float) -> str:
-    return f"{speed:.2f}x"
 
 
 class YTLiteWindow(Gtk.Window):
@@ -281,18 +221,6 @@ class YTLiteWindow(Gtk.Window):
         self._prefetched: set[str] = set()
         self._saved_urls: set[str] = set()
 
-        self._current_vol = max(0, min(150, int(self.cfg.get("volume", 100))))
-        self._current_speed = max(0.25, min(3.0, round(float(self.cfg.get("speed", 1.0)), 2)))
-        self._sub_lang = str(self.cfg.get("sub_lang", "off")).lower()
-        if self._sub_lang not in backend.ALLOWED_SUB_LANGS:
-            self._sub_lang = "off"
-        self._audio_norm = bool(self.cfg.get("audio_norm", False))
-        self._pip_active = bool(backend._mpv._pip_active)
-        self._sleep_remaining_sec = int(backend._mpv.get_sleep_remaining())
-        self._updating_vol_ui = False
-
-        self._vol_debounce_id: int | None = None
-        self._sleep_source_id: int | None = None
         self._dl_poll_source_id: int | None = None
         self._toast_source_id: int | None = None
         self._hover_prefetch_id: int | None = None
@@ -302,14 +230,6 @@ class YTLiteWindow(Gtk.Window):
         self._apply_theme()
         self._build_ui()
         self._sync_favorites_local()
-        self._sync_volume_ui(self._current_vol)
-        self._sync_speed_ui(self._current_speed)
-        self._sync_extra_ui(
-            sub_lang=self._sub_lang,
-            audio_norm=self._audio_norm,
-            pip=self._pip_active,
-            sleep_remaining_sec=self._sleep_remaining_sec,
-        )
 
         if bool(self.cfg.get("window_maximized", False)):
             self.maximize()
@@ -340,8 +260,6 @@ class YTLiteWindow(Gtk.Window):
         return False
 
     def _on_destroy(self, _widget: Gtk.Widget) -> None:
-        self._clear_timer("_vol_debounce_id")
-        self._clear_timer("_sleep_source_id")
         self._clear_timer("_dl_poll_source_id")
         self._clear_timer("_toast_source_id")
         self._clear_timer("_hover_prefetch_id")
@@ -452,9 +370,6 @@ class YTLiteWindow(Gtk.Window):
 
         root.pack_start(search_bar, False, False, 0)
 
-        # Barra de controle ao vivo do mpv (2 linhas compactas se preciso — aqui em 1 barra fluida com quebra limpa)
-        self._build_player_bar(root)
-
         # Banner de dependências faltando
         self.install_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.install_box.set_margin_start(12)
@@ -555,152 +470,6 @@ class YTLiteWindow(Gtk.Window):
         self.root_overlay.set_overlay_pass_through(self.toast_label, True)
 
         self._update_active_tab("home")
-
-    def _make_ctrl_btn(self, label: str, tooltip: str, callback) -> Gtk.Button:
-        btn = Gtk.Button(label=label)
-        btn.get_style_context().add_class("ctrl-btn")
-        btn.set_tooltip_text(tooltip)
-        btn.connect("clicked", callback)
-        return btn
-
-    def _build_player_bar(self, parent: Gtk.Box) -> None:
-        bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
-        bar.get_style_context().add_class("player-bar")
-
-        row1 = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-
-        # Transporte
-        for label, tip, cmd in [
-            ("⏮", "Faixa anterior na fila", "prev"),
-            ("-10s", "Voltar 10 segundos", "seek_back"),
-            ("⏯", "Pausar / Continuar no mpv", "pause"),
-            ("+10s", "Avançar 10 segundos", "seek_fwd"),
-            ("⏭", "Próxima faixa na fila", "next"),
-        ]:
-            row1.pack_start(
-                self._make_ctrl_btn(label, tip, lambda _b, c=cmd: self._send_mpv_control({"cmd": c})),
-                False,
-                False,
-                0,
-            )
-
-        sep1 = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
-        sep1.get_style_context().add_class("ctrl-sep")
-        row1.pack_start(sep1, False, False, 4)
-
-        # Volume (0% - 150%, roda do mouse + slider)
-        vol_event = Gtk.EventBox()
-        vol_event.add_events(Gdk.EventMask.SCROLL_MASK)
-        vol_event.connect("scroll-event", self._on_volume_scroll)
-        vol_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-        vol_box.set_tooltip_text("Ajustar volume (arraste ou use a roda do mouse: 0% a 150%)")
-
-        self.mute_btn = self._make_ctrl_btn(
-            "🔊", "Mutar / Desmutar (M no mpv)", lambda _b: self._send_mpv_control({"cmd": "mute"})
-        )
-        vol_box.pack_start(self.mute_btn, False, False, 0)
-
-        self.vol_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 150, 5)
-        self.vol_scale.set_draw_value(False)
-        self.vol_scale.set_size_request(110, -1)
-        self.vol_scale.set_value(self._current_vol)
-        self.vol_scale.connect("value-changed", self._on_volume_changed)
-        self.vol_scale.connect("scroll-event", self._on_volume_scroll)
-        vol_box.pack_start(self.vol_scale, False, False, 0)
-
-        self.vol_label = Gtk.Label(label="100%")
-        self.vol_label.get_style_context().add_class("ctrl-readout")
-        self.vol_label.set_width_chars(5)
-        vol_box.pack_start(self.vol_label, False, False, 0)
-
-        vol_event.add(vol_box)
-        row1.pack_start(vol_event, False, False, 0)
-
-        sep2 = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
-        sep2.get_style_context().add_class("ctrl-sep")
-        row1.pack_start(sep2, False, False, 4)
-
-        # Velocidade (0.25x - 3.00x)
-        spd_lbl_title = Gtk.Label(label="Vel:")
-        spd_lbl_title.get_style_context().add_class("ctrl-label")
-        row1.pack_start(spd_lbl_title, False, False, 0)
-
-        row1.pack_start(
-            self._make_ctrl_btn(
-                "-",
-                "Reduzir 0.25x ([ no mpv)",
-                lambda _b: self._push_speed(round((self._current_speed - 0.25) * 4) / 4),
-            ),
-            False,
-            False,
-            0,
-        )
-        self.speed_label = Gtk.Label(label="1.00x")
-        self.speed_label.get_style_context().add_class("ctrl-readout")
-        self.speed_label.set_width_chars(6)
-        row1.pack_start(self.speed_label, False, False, 0)
-
-        row1.pack_start(
-            self._make_ctrl_btn(
-                "+",
-                "Aumentar 0.25x (] no mpv)",
-                lambda _b: self._push_speed(round((self._current_speed + 0.25) * 4) / 4),
-            ),
-            False,
-            False,
-            0,
-        )
-
-        self.speed_pills: dict[float, Gtk.Button] = {}
-        for p in SPEED_PRESETS:
-            txt = f"{int(p)}x" if p.is_integer() else f"{p:g}x"
-            btn = self._make_ctrl_btn(
-                txt, f"Velocidade {txt}", lambda _b, val=p: self._push_speed(val)
-            )
-            row1.pack_start(btn, False, False, 0)
-            self.speed_pills[p] = btn
-
-        bar.pack_start(row1, False, False, 0)
-
-        # Extras (sempre visíveis sem estourar em telas menores)
-        row2 = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-
-        self.pip_btn = self._make_ctrl_btn(
-            "📌 PiP",
-            "Alternar Mini-Player sempre no topo (T no mpv)",
-            lambda _b: self._send_mpv_control({"cmd": "pip"}),
-        )
-        self.cc_btn = self._make_ctrl_btn(
-            "💬 CC: OFF",
-            "Alternar legendas do YouTube: OFF → PT → EN",
-            self._on_cc_clicked,
-        )
-        self.norm_btn = self._make_ctrl_btn(
-            "🎙️ Voz",
-            "Normalizador de voz dynaudnorm para áudio baixo/podcasts (N no mpv)",
-            lambda _b: self._send_mpv_control({"audio_norm": not self._audio_norm}),
-        )
-        self.ab_btn = self._make_ctrl_btn(
-            "🔁 A-B",
-            "Marcar ponto A, ponto B e repetir trecho (B no mpv)",
-            lambda _b: self._send_mpv_control({"cmd": "ab_loop"}),
-        )
-        self.shot_btn = self._make_ctrl_btn(
-            "📷 Print",
-            "Salvar captura de frame limpa em Imagens/YT-Lite",
-            lambda _b: self._send_mpv_control({"cmd": "screenshot"}),
-        )
-        self.sleep_btn = self._make_ctrl_btn(
-            "🌙 Timer",
-            "Sleep Timer: alterna OFF → 15m → 30m → 60m → OFF",
-            self._on_sleep_clicked,
-        )
-
-        for b in (self.pip_btn, self.cc_btn, self.norm_btn, self.ab_btn, self.shot_btn, self.sleep_btn):
-            row2.pack_start(b, False, False, 0)
-
-        bar.pack_start(row2, False, False, 0)
-        parent.pack_start(bar, False, False, 0)
 
     # ------------------------------------------------------------------
     # Toast, banners, status e abas
@@ -886,185 +655,6 @@ class YTLiteWindow(Gtk.Window):
             self.show_toast(f"Qualidade padrão ajustada para {q}p.")
 
     # ------------------------------------------------------------------
-    # Controles ao vivo do mpv (IPC em thread separada)
-    # ------------------------------------------------------------------
-    def _sync_volume_ui(self, val: int) -> None:
-        v = max(0, min(150, int(round(val))))
-        self._current_vol = v
-        self._updating_vol_ui = True
-        self.vol_scale.set_value(v)
-        self._updating_vol_ui = False
-        self.vol_label.set_text(f"{v}%")
-        self.mute_btn.set_label("🔇" if v == 0 else "🔊")
-
-    def _sync_speed_ui(self, val: float) -> None:
-        s = max(0.25, min(3.0, round(float(val), 2)))
-        self._current_speed = s
-        self.speed_label.set_text(_format_speed_label(s))
-        for p, btn in self.speed_pills.items():
-            ctx = btn.get_style_context()
-            if abs(p - s) < 0.01:
-                ctx.add_class("ctrl-active")
-            else:
-                ctx.remove_class("ctrl-active")
-
-    def _sync_extra_ui(
-        self,
-        sub_lang: str | None = None,
-        audio_norm: bool | None = None,
-        pip: bool | None = None,
-        ab_state: str | None = None,
-        sleep_remaining_sec: int | None = None,
-    ) -> None:
-        if sub_lang is not None:
-            self._sub_lang = sub_lang
-            self.cc_btn.set_label(f"💬 CC: {sub_lang.upper()}")
-            ctx = self.cc_btn.get_style_context()
-            if sub_lang != "off":
-                ctx.add_class("ctrl-active")
-            else:
-                ctx.remove_class("ctrl-active")
-
-        if audio_norm is not None:
-            self._audio_norm = bool(audio_norm)
-            ctx = self.norm_btn.get_style_context()
-            if self._audio_norm:
-                ctx.add_class("ctrl-active")
-            else:
-                ctx.remove_class("ctrl-active")
-
-        if pip is not None:
-            self._pip_active = bool(pip)
-            ctx = self.pip_btn.get_style_context()
-            if self._pip_active:
-                ctx.add_class("ctrl-active")
-            else:
-                ctx.remove_class("ctrl-active")
-
-        if ab_state is not None:
-            ctx = self.ab_btn.get_style_context()
-            if ab_state == "a":
-                self.ab_btn.set_label("🔁 A…")
-                ctx.add_class("ctrl-active")
-            elif ab_state == "ab":
-                self.ab_btn.set_label("🔁 A↔B")
-                ctx.add_class("ctrl-active")
-            else:
-                self.ab_btn.set_label("🔁 A-B")
-                ctx.remove_class("ctrl-active")
-
-        if sleep_remaining_sec is not None:
-            self._set_sleep_countdown(sleep_remaining_sec)
-
-    def _set_sleep_countdown(self, secs: int) -> None:
-        self._clear_timer("_sleep_source_id")
-        self._sleep_remaining_sec = max(0, int(secs))
-        self._render_sleep_button()
-        if self._sleep_remaining_sec > 0:
-            self._sleep_source_id = GLib.timeout_add(1000, self._on_sleep_tick)
-
-    def _render_sleep_button(self) -> None:
-        ctx = self.sleep_btn.get_style_context()
-        if self._sleep_remaining_sec > 0:
-            mins, secs = divmod(self._sleep_remaining_sec, 60)
-            self.sleep_btn.set_label(f"🌙 {mins}:{secs:02d}")
-            ctx.add_class("ctrl-active")
-        else:
-            self.sleep_btn.set_label("🌙 Timer")
-            ctx.remove_class("ctrl-active")
-
-    def _on_sleep_tick(self) -> bool:
-        self._sleep_remaining_sec = max(0, self._sleep_remaining_sec - 1)
-        self._render_sleep_button()
-        if self._sleep_remaining_sec <= 0:
-            self._sleep_source_id = None
-            self.show_toast("🌙 Sleep Timer finalizado — mpv encerrado.")
-            return False
-        return True
-
-    def _on_volume_changed(self, scale: Gtk.Scale) -> None:
-        if self._updating_vol_ui:
-            return
-        v = max(0, min(150, int(round(scale.get_value() / 5.0) * 5)))
-        self._current_vol = v
-        self.vol_label.set_text(f"{v}%")
-        self.mute_btn.set_label("🔇" if v == 0 else "🔊")
-        self._clear_timer("_vol_debounce_id")
-        self._vol_debounce_id = GLib.timeout_add(45, self._flush_volume)
-
-    def _flush_volume(self) -> bool:
-        self._vol_debounce_id = None
-        self._send_mpv_control({"volume": self._current_vol})
-        return False
-
-    def _on_volume_scroll(self, _widget: Gtk.Widget, event: Gdk.EventScroll) -> bool:
-        step = 0
-        if event.direction == Gdk.ScrollDirection.UP:
-            step = 5
-        elif event.direction == Gdk.ScrollDirection.DOWN:
-            step = -5
-        elif event.direction == Gdk.ScrollDirection.SMOOTH:
-            ok, _dx, dy = event.get_scroll_deltas()
-            if ok and dy != 0:
-                step = 5 if dy < 0 else -5
-        if step != 0:
-            new_vol = max(0, min(150, self._current_vol + step))
-            self._sync_volume_ui(new_vol)
-            self._clear_timer("_vol_debounce_id")
-            self._vol_debounce_id = GLib.timeout_add(45, self._flush_volume)
-        return True
-
-    def _push_speed(self, val: float) -> None:
-        self._sync_speed_ui(val)
-        self._send_mpv_control({"speed": self._current_speed})
-
-    def _on_cc_clicked(self, _btn: Gtk.Button) -> None:
-        order = ("off", "pt", "en")
-        idx = order.index(self._sub_lang) if self._sub_lang in order else 0
-        nxt = order[(idx + 1) % len(order)]
-        self._send_mpv_control({"sub_lang": nxt})
-
-    def _on_sleep_clicked(self, _btn: Gtk.Button) -> None:
-        rem_min = self._sleep_remaining_sec / 60.0
-        if rem_min <= 0:
-            next_min = 15
-        elif rem_min <= 15:
-            next_min = 30
-        elif rem_min <= 30:
-            next_min = 60
-        else:
-            next_min = 0
-        self._send_mpv_control({"sleep_minutes": next_min})
-
-    def _send_mpv_control(self, payload: dict[str, Any]) -> None:
-        def worker() -> None:
-            try:
-                res = backend._mpv.control(payload)
-            except ValueError as exc:
-                GLib.idle_add(self.show_toast, str(exc))
-                return
-            except Exception:
-                return
-            GLib.idle_add(self._on_mpv_control_done, res)
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _on_mpv_control_done(self, res: dict[str, Any]) -> bool:
-        self.cfg = backend.load_config()
-        self._sync_extra_ui(
-            sub_lang=res.get("sub_lang"),
-            audio_norm=res.get("audio_norm"),
-            pip=res.get("pip"),
-            ab_state=res.get("ab_state"),
-            sleep_remaining_sec=res.get("sleep_remaining_sec"),
-        )
-        msg = res.get("message")
-        if msg:
-            self.show_toast(str(msg))
-            self.status_label.set_text(str(msg))
-        return False
-
-    # ------------------------------------------------------------------
     # Configurações & Privacidade
     # ------------------------------------------------------------------
     def _on_open_config(self, _btn: Gtk.Button) -> None:
@@ -1142,6 +732,7 @@ class YTLiteWindow(Gtk.Window):
         )
         info_label = Gtk.Label(
             label=(
+                f"Controles do player (velocidade, PiP, CC, Voz, A-B, Print, Timer): mova o mouse no mpv ou pressione Tab.\n"
                 f"Proteção zero-rastro ativa • Thumbnails via cache local em RAM (anti-SSRF)\n"
                 f"yt-dlp: {engine}\n"
                 f"cookies.txt: {backend.COOKIES_FILE}"
@@ -1162,7 +753,6 @@ class YTLiteWindow(Gtk.Window):
                 continue
             if resp == 2:
                 backend._mpv.stop()
-                self._sync_extra_ui(pip=False, sleep_remaining_sec=0, ab_state="off")
                 self.show_toast("Player mpv encerrado.")
                 self.status_label.set_text("Player mpv encerrado.")
                 continue
@@ -1211,10 +801,8 @@ class YTLiteWindow(Gtk.Window):
         self.last_query = ""
         self._clear_local_caches()
         self._clear_timer("_dl_poll_source_id")
-        self._clear_timer("_sleep_source_id")
         self._clear_timer("_hover_prefetch_id")
         self.dl_badge.hide()
-        self._sync_extra_ui(pip=False, sleep_remaining_sec=0, ab_state="off")
         self.search_entry.set_text("")
         self._clear_grid()
         self._show_error(None)
